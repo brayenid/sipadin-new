@@ -521,3 +521,88 @@ export async function getRiwayatPerubahanRekening(kodeRekeningId: string) {
     createdAt: item.createdAt.toISOString(),
   }));
 }
+
+// --- AUDIT PENGGUNAAN ANGGARAN (REKENING -> SPJ) ---
+export async function getAuditPenggunaanAnggaran(tahunString: string) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const tahun = await prisma.tahunAnggaran.findUnique({
+    where: { tahun: tahunString },
+    include: {
+      kegiatan: {
+        orderBy: { kodeKegiatan: "asc" },
+        include: {
+          subKegiatan: {
+            orderBy: { kodeSub: "asc" },
+            include: {
+              users: { select: { id: true, name: true } },
+              rekening: {
+                orderBy: { kodeRekening: "asc" },
+                include: {
+                  spjs: {
+                    where: { isDeleted: false },
+                    orderBy: [{ tanggalSpj: "desc" }, { createdAt: "desc" }],
+                    select: {
+                      id: true,
+                      nomorBku: true,
+                      tanggalSpj: true,
+                      tanggalPelaksanaan: true,
+                      jenisSpj: true,
+                      perihal: true,
+                      totalPengeluaran: true,
+                      terbayar: true,
+                      createdAt: true,
+                      createdBy: { select: { id: true, name: true } },
+                      team: { select: { id: true, name: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!tahun) throw new Error("Tahun Anggaran tidak ditemukan");
+
+  return {
+    id: tahun.id,
+    tahun: tahun.tahun,
+    kegiatan: tahun.kegiatan.map((k) => ({
+      id: k.id,
+      kodeKegiatan: k.kodeKegiatan,
+      judulKegiatan: k.judulKegiatan,
+      subKegiatan: k.subKegiatan.map((s) => ({
+        id: s.id,
+        kodeSub: s.kodeSub,
+        judulSub: s.judulSub,
+        users: s.users,
+        rekening: s.rekening.map((r) => ({
+          id: r.id,
+          kodeRekening: r.kodeRekening,
+          judulRekening: r.judulRekening,
+          saldoAwal: r.saldoAwal.toString(),
+          sisaSaldo: r.sisaSaldo.toString(),
+          spjs: r.spjs.map((spj) => ({
+            id: spj.id,
+            nomorBku: spj.nomorBku,
+            tanggalSpj: spj.tanggalSpj.toISOString(),
+            tanggalPelaksanaan: spj.tanggalPelaksanaan
+              ? spj.tanggalPelaksanaan.toISOString()
+              : null,
+            jenisSpj: spj.jenisSpj,
+            perihal: spj.perihal,
+            totalPengeluaran: spj.totalPengeluaran.toString(),
+            terbayar: spj.terbayar,
+            createdAt: spj.createdAt.toISOString(),
+            createdBy: spj.createdBy,
+            team: spj.team,
+          })),
+        })),
+      })),
+    })),
+  };
+}

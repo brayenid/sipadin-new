@@ -46,6 +46,7 @@ import {
   SlidersHorizontal,
   ArrowUpRight,
   ArrowDownRight,
+  ClipboardList,
 } from "lucide-react";
 import { formatCurrency, parseCurrency } from "@/lib/utils";
 import Link from "next/link";
@@ -838,6 +839,12 @@ export default function AnggaranDetailView({ tahunData, session, allTimKerja = [
           <div className="hidden lg:flex gap-2">
             {!isEditMode && (
               <>
+                <Link
+                  href={`/dashboard/tahun-anggaran/${data.tahun}/audit`}
+                  className={buttonVariants({ variant: "outline", className: "bg-white !border !border-slate-200" })}
+                >
+                  <ClipboardList className="w-4 h-4 mr-2 text-indigo-600" /> Audit Penggunaan
+                </Link>
                 <Button variant="outline" onClick={exportToExcel} className="bg-white">
                   <FileDown className="w-4 h-4 mr-2" /> Excel
                 </Button>
@@ -1247,6 +1254,26 @@ export default function AnggaranDetailView({ tahunData, session, allTimKerja = [
               description: "Pengaturan pengeditan massal dan ekspor berkas",
               children: (close) => (
                 <div className="space-y-1.5">
+                  <Link
+                    href={`/dashboard/tahun-anggaran/${data.tahun}/audit`}
+                    onClick={close}
+                    className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors group text-left"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                        <ClipboardList className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <p className="text-xs font-bold text-slate-900 group-hover:text-blue-600">
+                          Audit Penggunaan Anggaran
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Lihat daftar SPJ per kode rekening &amp; cek kesesuaian saldo
+                        </p>
+                      </div>
+                    </div>
+                  </Link>
+
                   <button
                     type="button"
                     onClick={() => {
