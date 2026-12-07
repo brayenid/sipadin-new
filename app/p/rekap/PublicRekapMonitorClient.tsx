@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import {
   buildGrafisData,
@@ -251,6 +251,35 @@ export default function PublicRekapMonitorClient({
   const [pegawaiSearch, setPegawaiSearch] = useState("");
   const [kegiatanSearch, setKegiatanSearch] = useState("");
   const [expandedKegiatanIds, setExpandedKegiatanIds] = useState<Record<string, boolean>>({});
+
+  // Batas render awal tabel agar DOM tetap ringan saat data banyak
+  const [opdLimit, setOpdLimit] = useState(30);
+  const [pegawaiLimit, setPegawaiLimit] = useState(30);
+  const [kegiatanLimit, setKegiatanLimit] = useState(20);
+
+  // Lazy-mount peta GPS saat masuk viewport
+  const [shouldRenderMap, setShouldRenderMap] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (shouldRenderMap) return;
+    const el = mapContainerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setShouldRenderMap(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldRenderMap(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "200px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldRenderMap]);
 
   // Tutup dropdown filter saat klik di luar
   useEffect(() => {
@@ -952,8 +981,9 @@ export default function PublicRekapMonitorClient({
     setExpandedKegiatanIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  // Ekstrak titik GPS presensi & titik venue untuk peta Leaflet
+  // Ekstrak titik GPS presensi & titik venue untuk peta Leaflet (hanya saat peta sudah akan ditampilkan)
   const gpsMapData = useMemo(() => {
+    if (!shouldRenderMap) return { points: [] as MonitorGpsPoint[], venues: [] as MonitorGpsVenue[] };
     const unitSet =
       config.selectedUnits && config.selectedUnits.length > 0
         ? new Set(config.selectedUnits)
@@ -1011,7 +1041,7 @@ export default function PublicRekapMonitorClient({
     });
 
     return { points, venues };
-  }, [rekapData.kegiatanList, config.selectedUnits, config.onlyInvited]);
+  }, [shouldRenderMap, rekapData.kegiatanList, config.selectedUnits, config.onlyInvited]);
 
   const totalPartisipasi = grafis.status.hadir + grafis.status.mewakili;
 
@@ -1582,7 +1612,7 @@ export default function PublicRekapMonitorClient({
                       </td>
                     </tr>
                   ) : (
-                    filteredOpdList.map((opd, idx) => {
+                    filteredOpdList.slice(0, opdLimit).map((opd, idx) => {
                       const totalHadir = opd.hadir + opd.mewakili;
                       return (
                         <tr
@@ -1644,6 +1674,29 @@ export default function PublicRekapMonitorClient({
                   )}
                 </tbody>
               </table>
+              {filteredOpdList.length > opdLimit && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 text-xs">
+                  <span className="text-slate-600 dark:text-zinc-400 font-medium tabular-nums">
+                    Menampilkan {Math.min(opdLimit, filteredOpdList.length)} dari {filteredOpdList.length} unit
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setOpdLimit((prev) => prev + 30)}
+                      className="px-2.5 py-1 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 font-bold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                    >
+                      Muat +30 lagi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpdLimit(filteredOpdList.length)}
+                      className="px-2.5 py-1 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                    >
+                      Semua
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 
@@ -1870,7 +1923,7 @@ export default function PublicRekapMonitorClient({
                       </td>
                     </tr>
                   ) : (
-                    filteredPegawaiList.map((p, idx) => {
+                    filteredPegawaiList.slice(0, pegawaiLimit).map((p, idx) => {
                       const hadirTotal = p.hadir + p.mewakili;
                       return (
                         <tr
@@ -1946,16 +1999,61 @@ export default function PublicRekapMonitorClient({
                   )}
                 </tbody>
               </table>
+              {filteredPegawaiList.length > pegawaiLimit && (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 text-xs">
+                  <span className="text-slate-600 dark:text-zinc-400 font-medium tabular-nums">
+                    Menampilkan {Math.min(pegawaiLimit, filteredPegawaiList.length)} dari {filteredPegawaiList.length} orang
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setPegawaiLimit((prev) => prev + 50)}
+                      className="px-2.5 py-1 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 font-bold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                    >
+                      Muat +50 lagi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPegawaiLimit(filteredPegawaiList.length)}
+                      className="px-2.5 py-1 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                    >
+                      Semua
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
         </main>
 
-        {/* 5. PETA SEBARAN TITIK GPS PRESENSI (LEAFLET) */}
-        <MonitorGpsMap
-          points={gpsMapData.points}
-          venues={gpsMapData.venues}
-          isDark={resolvedDark}
-        />
+        {/* 5. PETA SEBARAN TITIK GPS PRESENSI (LEAFLET - LAZY MOUNT) */}
+        <div ref={mapContainerRef}>
+          {shouldRenderMap ? (
+            <MonitorGpsMap
+              points={gpsMapData.points}
+              venues={gpsMapData.venues}
+              isDark={resolvedDark}
+            />
+          ) : (
+            <section className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs p-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-center sm:text-left">
+                <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-zinc-100">
+                  Peta Sebaran Titik GPS Presensi
+                </h2>
+                <p className="text-xs text-slate-600 dark:text-zinc-400 mt-0.5">
+                  Peta dimuat otomatis saat di-scroll ke bagian ini agar halaman tetap ringan.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShouldRenderMap(true)}
+                className="px-3 py-1.5 rounded border border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-800 text-xs font-bold text-slate-800 dark:text-zinc-100 hover:bg-slate-100 dark:hover:bg-zinc-700 transition-colors"
+              >
+                Tampilkan Peta Sekarang
+              </button>
+            </section>
+          )}
+        </div>
 
         {/* 6. DAFTAR KEGIATAN & KEHADIRAN PER ACARA */}
         <section className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs">
@@ -2178,7 +2276,7 @@ export default function PublicRekapMonitorClient({
                     </td>
                   </tr>
                 ) : (
-                  filteredKegiatanList.map((keg, idx) => {
+                  filteredKegiatanList.slice(0, kegiatanLimit).map((keg, idx) => {
                     const isExpanded =
                       kegiatanFilters.expandAll || Boolean(expandedKegiatanIds[keg.id]);
                     const sortedPeserta = isExpanded ? sortPesertaList(keg.peserta) : [];
@@ -2481,6 +2579,29 @@ export default function PublicRekapMonitorClient({
                 )}
               </tbody>
             </table>
+            {filteredKegiatanList.length > kegiatanLimit && (
+              <div className="flex items-center justify-between gap-2 px-4 py-2.5 bg-slate-50 dark:bg-zinc-950 border-t border-slate-200 dark:border-zinc-800 text-xs rounded-b-lg">
+                <span className="text-slate-600 dark:text-zinc-400 font-medium tabular-nums">
+                  Menampilkan {Math.min(kegiatanLimit, filteredKegiatanList.length)} dari {filteredKegiatanList.length} kegiatan
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setKegiatanLimit((prev) => prev + 20)}
+                    className="px-2.5 py-1 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 font-bold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    Muat +20 lagi
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setKegiatanLimit(filteredKegiatanList.length)}
+                    className="px-2.5 py-1 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-600 dark:text-zinc-300 font-semibold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    Tampilkan Semua
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </section>
         </div>

@@ -1,6 +1,11 @@
+import { cache } from "react";
 import { getPublicRekapMonitorData } from "@/app/actions/absensi";
 import PublicRekapMonitorClient from "./PublicRekapMonitorClient";
 import { Metadata } from "next";
+
+const getCachedMonitorData = cache(async (token: string) => {
+  return getPublicRekapMonitorData(token);
+});
 
 function extractToken(raw?: string | string[]): string {
   if (Array.isArray(raw)) return (raw[0] || "").trim();
@@ -28,7 +33,7 @@ export async function generateMetadata({
   }
 
   try {
-    const res = await getPublicRekapMonitorData(token);
+    const res = await getCachedMonitorData(token);
     const title = res.config.title
       ? `${res.config.title} - Monitor Presensi Pimpinan`
       : `Live Monitor Rekapitulasi Presensi - SIPADIN`;
@@ -101,7 +106,7 @@ export default async function PublicRekapMonitorPage({
 
   let initialData;
   try {
-    initialData = await getPublicRekapMonitorData(token);
+    initialData = await getCachedMonitorData(token);
   } catch (error: any) {
     return (
       <MonitorErrorCard
