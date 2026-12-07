@@ -336,6 +336,34 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
               )}
             </div>
           </div>
+
+          {spj.kodeRekening && (
+            <>
+              <Separator orientation="vertical" className="h-10 hidden sm:block" />
+
+              {/* Informasi Sisa Pagu & Nama Rekening */}
+              <div className="text-left max-w-[240px] sm:max-w-[300px]">
+                <p className="text-slate-500 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
+                  Sisa Pagu
+                </p>
+                <p
+                  className={`text-base sm:text-lg font-black mt-0.5 ${
+                    BigInt(spj.kodeRekening.sisaSaldo ?? 0) > BigInt(0)
+                      ? "text-emerald-700"
+                      : "text-rose-600"
+                  }`}
+                >
+                  {formatRupiah(BigInt(spj.kodeRekening.sisaSaldo ?? 0))}
+                </p>
+                <p
+                  className="text-[11px] text-slate-500 truncate mt-0.5"
+                  title={`${spj.kodeRekening.kodeRekening} — ${spj.kodeRekening.judulRekening}`}
+                >
+                  {spj.kodeRekening.judulRekening}
+                </p>
+              </div>
+            </>
+          )}
         </div>
 
         <div className="flex items-center gap-2 w-full md:w-auto justify-end">

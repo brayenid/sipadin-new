@@ -13,8 +13,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   Receipt,
-  Wallet,
-  Scale,
   Filter,
   ChevronsUpDown,
 } from "lucide-react";
@@ -118,50 +116,6 @@ export default function AuditAnggaranView({ data }: { data: AuditTahunData }) {
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
-
-  // Compute global summary (unfiltered)
-  const summary = useMemo(() => {
-    let totalPagu = BigInt(0);
-    let totalSisa = BigInt(0);
-    let totalSpjNominal = BigInt(0);
-    let totalSpjCount = 0;
-    let mismatchCount = 0;
-
-    data.kegiatan.forEach((k) => {
-      k.subKegiatan.forEach((s) => {
-        s.rekening.forEach((r) => {
-          const pagu = BigInt(r.saldoAwal);
-          const sisa = BigInt(r.sisaSaldo);
-          const terpakaiSistem = pagu - sisa;
-          const spjSum = r.spjs.reduce(
-            (acc, spj) => acc + BigInt(spj.totalPengeluaran),
-            BigInt(0)
-          );
-
-          totalPagu += pagu;
-          totalSisa += sisa;
-          totalSpjNominal += spjSum;
-          totalSpjCount += r.spjs.length;
-          if (terpakaiSistem !== spjSum) {
-            mismatchCount += 1;
-          }
-        });
-      });
-    });
-
-    const totalTerpakaiSistem = totalPagu - totalSisa;
-    const totalSelisih = totalTerpakaiSistem - totalSpjNominal;
-
-    return {
-      totalPagu,
-      totalSisa,
-      totalTerpakaiSistem,
-      totalSpjNominal,
-      totalSelisih,
-      totalSpjCount,
-      mismatchCount,
-    };
-  }, [data]);
 
   // Filter hierarchy
   const filteredKegiatan = useMemo(() => {
@@ -370,84 +324,6 @@ export default function AuditAnggaranView({ data }: { data: AuditTahunData }) {
         </div>
       </div>
 
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card className="p-4 border-slate-200/70 bg-white">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Total Pagu Anggaran</span>
-            <Wallet className="w-4 h-4 text-slate-400" />
-          </div>
-          <p className="text-lg font-bold text-slate-900 mt-1.5">
-            {formatCurrency(summary.totalPagu)}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Sisa Saldo: <span className="font-semibold text-emerald-700">{formatCurrency(summary.totalSisa)}</span>
-          </p>
-        </Card>
-
-        <Card className="p-4 border-slate-200/70 bg-white">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Terpakai (Saldo Sistem)</span>
-            <Scale className="w-4 h-4 text-indigo-500" />
-          </div>
-          <p className="text-lg font-bold text-indigo-700 mt-1.5">
-            {formatCurrency(summary.totalTerpakaiSistem)}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Pagu dikurangi sisa saldo rekening
-          </p>
-        </Card>
-
-        <Card className="p-4 border-slate-200/70 bg-white">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>Total Nominal SPJ Aktif</span>
-            <Receipt className="w-4 h-4 text-blue-500" />
-          </div>
-          <p className="text-lg font-bold text-slate-900 mt-1.5">
-            {formatCurrency(summary.totalSpjNominal)}
-          </p>
-          <p className="text-[11px] text-slate-500 mt-1">
-            Dari <span className="font-semibold text-slate-700">{summary.totalSpjCount}</span> dokumen SPJ aktif
-          </p>
-        </Card>
-
-        <Card
-          className={`p-4 border ${
-            summary.mismatchCount > 0 || summary.totalSelisih !== BigInt(0)
-              ? "border-amber-300 bg-amber-50/40"
-              : "border-emerald-200 bg-emerald-50/30"
-          }`}
-        >
-          <div className="flex items-center justify-between text-xs font-medium text-slate-600">
-            <span>Status Kesesuaian Audit</span>
-            {summary.mismatchCount > 0 || summary.totalSelisih !== BigInt(0) ? (
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-            ) : (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            )}
-          </div>
-          {summary.mismatchCount > 0 || summary.totalSelisih !== BigInt(0) ? (
-            <>
-              <p className="text-lg font-bold text-amber-700 mt-1.5">
-                {summary.mismatchCount} Rekening Selisih
-              </p>
-              <p className="text-[11px] text-amber-700/90 mt-1">
-                Total selisih: {formatCurrency(summary.totalSelisih)}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-lg font-bold text-emerald-700 mt-1.5">
-                Sesuai (100%)
-              </p>
-              <p className="text-[11px] text-emerald-700/80 mt-1">
-                Semua saldo rekening cocok dengan SPJ aktif
-              </p>
-            </>
-          )}
-        </Card>
-      </div>
-
       {/* Filter & Search Bar */}
       <Card className="p-4 border-slate-200/70 bg-white">
         <div className="flex flex-col lg:flex-row gap-3">
@@ -505,14 +381,14 @@ export default function AuditAnggaranView({ data }: { data: AuditTahunData }) {
           {filteredKegiatan.map((keg) => (
             <Card
               key={keg.id}
-              className="border-slate-200/70 overflow-hidden shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]"
+              className="border-slate-200/70 overflow-hidden py-0 gap-0 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]"
             >
               {/* Kegiatan Header */}
-              <div className="px-5 py-3.5 bg-slate-900 text-white">
-                <span className="text-[11px] font-mono text-slate-300">
+              <div className="px-5 py-4 border-b border-slate-200">
+                <span className="text-[11px] font-mono text-slate-500">
                   KEGIATAN • {keg.kodeKegiatan}
                 </span>
-                <h2 className="text-sm sm:text-base font-bold leading-snug mt-0.5">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-snug mt-0.5">
                   {keg.judulKegiatan}
                 </h2>
               </div>
