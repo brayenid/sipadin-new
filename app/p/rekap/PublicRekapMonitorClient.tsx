@@ -95,39 +95,37 @@ interface PublicRekapMonitorClientProps {
 
 type ThemeMode = "light" | "dark" | "system";
 type SortDir = "asc" | "desc";
-type OpdShortcut = "NONE" | "TERAJIN" | "KRITIS" | "NOL";
+type OpdShortcut = "NONE" | "TERAJIN" | "JARANG" | "NOL";
 type PegawaiShortcut = "NONE" | "TERAJIN" | "JARANG" | "TIDAK_PERNAH";
 
 type OpdSortKey =
   | "instansi"
-  | "totalDiundang"
   | "hadir"
   | "mewakili"
   | "izin"
   | "tidakHadir"
   | "hadirLuarRadius"
-  | "persentaseKehadiran";
+  | "totalHadir";
 
 type PegawaiSortKey =
   | "nama"
   | "instansi"
   | "eselon"
-  | "totalDiundang"
+  | "hadir"
+  | "mewakili"
   | "hadirTotal"
   | "tidakHadir"
-  | "hadirLuarRadius"
-  | "persentaseKehadiran";
+  | "hadirLuarRadius";
 
 type KegiatanSortKey =
   | "tanggal"
   | "namaKegiatan"
-  | "diundang"
   | "hadir"
   | "mewakili"
   | "izin"
   | "tidakHadir"
   | "luarTitik"
-  | "persentase";
+  | "totalHadir";
 
 type PesertaSortKey = "nama" | "instansi" | "eselon" | "status" | "waktuInput";
 
@@ -193,16 +191,15 @@ export default function PublicRekapMonitorClient({
   const [themeMode, setThemeMode] = useState<ThemeMode>("light");
   const [resolvedDark, setResolvedDark] = useState(false);
 
-  const STORAGE_KEY = `sipadin_monitor_pref_${token}`;
+  const STORAGE_KEY = `sipadin_monitor_pref_v2_${token}`;
   const THEME_KEY = `sipadin_monitor_theme`;
 
   // Filter Checkbox OPD
   const [opdFilters, setOpdFilters] = useState({
-    kritisOnly: false,
-    waspadaOnly: false,
-    tertibOnly: false,
+    hasHadirOnly: false,
     zeroOnly: false,
     hasAlpaOnly: false,
+    hasLuarTitikOnly: false,
   });
 
   // Filter Checkbox Jabatan / Individu
@@ -217,7 +214,7 @@ export default function PublicRekapMonitorClient({
   // Filter Checkbox Daftar Kegiatan
   const [kegiatanFilters, setKegiatanFilters] = useState({
     adaAlpa: false,
-    lowAttendance: false,
+    belowAverage: false,
     adaLuarTitik: false,
     expandAll: false,
   });
@@ -229,7 +226,7 @@ export default function PublicRekapMonitorClient({
 
   // Sort States untuk setiap tabel data
   const [opdSort, setOpdSort] = useState<{ key: OpdSortKey; dir: SortDir }>({
-    key: "hadir",
+    key: "totalHadir",
     dir: "desc",
   });
   const [pegawaiSort, setPegawaiSort] = useState<{ key: PegawaiSortKey; dir: SortDir }>({
@@ -417,11 +414,10 @@ export default function PublicRekapMonitorClient({
 
   const resetAllFilters = () => {
     const defaultOpd = {
-      kritisOnly: false,
-      waspadaOnly: false,
-      tertibOnly: false,
+      hasHadirOnly: false,
       zeroOnly: false,
       hasAlpaOnly: false,
+      hasLuarTitikOnly: false,
     };
     const defaultPeg = {
       alpaOnly: false,
@@ -432,7 +428,7 @@ export default function PublicRekapMonitorClient({
     };
     const defaultKeg = {
       adaAlpa: false,
-      lowAttendance: false,
+      belowAverage: false,
       adaLuarTitik: false,
       expandAll: false,
     };
@@ -499,51 +495,137 @@ export default function PublicRekapMonitorClient({
     }
   };
 
-  // Hitung metrik KPI OPD Kritis & Nol Hadir
-  const opdAlertCounts = useMemo(() => {
+  // Base daftar kegiatan terfilter unit & onlyInvited untuk perhitungan metrik headcount
+  const baseKegiatanList = useMemo(() => {
+    const rawList = rekapData.kegiatanList || [];
+    const unitSet =
+      config.selectedUnits && config.selectedUnits.length > 0
+        ? new Set(config.selectedUnits)
+        : null;
+
+    return rawList
+      .map((keg) => {
+        let peserta = keg.peserta || [];
+        if (unitSet) {
+          peserta = peserta.filter((p) => unitSet.has(p.instansi));
+        }
+        if (config.onlyInvited) {
+          peserta = peserta.filter((p) => !p.isNonUndangan);
+        }
+
+        let hadir = 0;
+        let mewakili = 0;
+        let izin = 0;
+        let tidakHadir = 0;
+        let luarTitik = 0;
+
+        for (const p of peserta) {
+          if (p.status === "HADIR") {
+            hadir += 1;
+            if (p.isInsideRadius === false) luarTitik += 1;
+          } else if (p.status === "MEWAKILI") {
+            mewakili += 1;
+          } else if (p.status === "IZIN") {
+            izin += 1;
+          } else {
+            tidakHadir += 1;
+          }
+        }
+
+        const totalHadir = hadir + mewakili;
+
+        return {
+          ...keg,
+          peserta,
+          hadir,
+          mewakili,
+          izin,
+          tidakHadir,
+          luarTitik,
+          totalHadir,
+        };
+      })
+      .filter((keg) => !unitSet || keg.peserta.length > 0);
+  }, [rekapData.kegiatanList, config.selectedUnits, config.onlyInvited]);
+
+  // Statistik "Berapa orang yang hadir tiap acara" & "Umumnya berapa yang hadir"
+  const attendancePerEventStats = useMemo(() => {
+    const counts = baseKegiatanList.map((k) => k.totalHadir).sort((a, b) => a - b);
+    const totalEvents = counts.length;
+    if (totalEvents === 0) {
+      return {
+        avgHadir: 0,
+        medianHadir: 0,
+        minHadir: 0,
+        maxHadir: 0,
+      };
+    }
+    const sum = counts.reduce((acc, v) => acc + v, 0);
+    const avgHadir = Math.round((sum / totalEvents) * 10) / 10;
+    const mid = Math.floor(totalEvents / 2);
+    const medianHadir =
+      totalEvents % 2 === 0
+        ? Math.round(((counts[mid - 1] + counts[mid]) / 2) * 10) / 10
+        : counts[mid];
+
+    return {
+      avgHadir,
+      medianHadir,
+      minHadir: counts[0],
+      maxHadir: counts[totalEvents - 1],
+    };
+  }, [baseKegiatanList]);
+
+  // Hitung metrik KPI OPD Aktif Hadir & Belum Hadir
+  const opdAttendanceStats = useMemo(() => {
     const unitSet =
       config.selectedUnits && config.selectedUnits.length > 0
         ? new Set(config.selectedUnits)
         : null;
 
     const opds = (rekapData.opdSummary || []).filter(
-      (o) => o.totalDiundang > 0 && (!unitSet || unitSet.has(o.instansi))
+      (o) => !unitSet || unitSet.has(o.instansi)
     );
 
-    const opdKritisCount = opds.filter(
-      (o) => o.persentaseKehadiran < 60 || o.tidakHadir >= 1
-    ).length;
-
+    const opdAktifCount = opds.filter((o) => o.hadir + o.mewakili > 0).length;
     const opdZeroCount = opds.filter((o) => o.hadir + o.mewakili === 0).length;
 
     return {
-      opdKritisCount,
+      opdAktifCount,
       opdZeroCount,
     };
   }, [rekapData, config.selectedUnits]);
 
-  // Matriks 12 Bulan Utuh (Jan - Des)
+  // Matriks 12 Bulan Utuh (Jan - Des): Rata-rata Hadir per Acara tiap bulan
   const fullYearMonths = useMemo(() => {
     const yearStr = config.startDate ? config.startDate.slice(0, 4) : String(new Date().getFullYear());
-    const map = new Map<string, { persentase: number; hadir: number; diundang: number }>();
-    for (const m of grafis.monthlyTrends) {
-      map.set(m.bulanKey, {
-        persentase: m.persentase,
-        hadir: m.hadir,
-        diundang: m.diundang,
-      });
+    const map = new Map<string, { totalHadir: number; jumlahAcara: number }>();
+
+    for (const keg of baseKegiatanList) {
+      const d = new Date(keg.tanggal);
+      if (Number.isNaN(d.getTime())) continue;
+      const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      const prev = map.get(mKey) || { totalHadir: 0, jumlahAcara: 0 };
+      prev.totalHadir += keg.totalHadir;
+      prev.jumlahAcara += 1;
+      map.set(mKey, prev);
     }
+
     return ALL_MONTH_SHORT.map((label, idx) => {
       const mKey = `${yearStr}-${String(idx + 1).padStart(2, "0")}`;
       const found = map.get(mKey);
+      const jumlahAcara = found ? found.jumlahAcara : 0;
+      const totalHadir = found ? found.totalHadir : 0;
+      const avgHadir = jumlahAcara > 0 ? Math.round(totalHadir / jumlahAcara) : 0;
       return {
         key: mKey,
         label,
-        persentase: found ? found.persentase : 0,
-        diundang: found ? found.diundang : 0,
+        avgHadir,
+        totalHadir,
+        jumlahAcara,
       };
     });
-  }, [grafis.monthlyTrends, config.startDate]);
+  }, [baseKegiatanList, config.startDate]);
 
   // Filter Tabel OPD
   const filteredOpdList = useMemo(() => {
@@ -557,45 +639,45 @@ export default function PublicRekapMonitorClient({
       list = list.filter((o) => o.instansi.toLowerCase().includes(q));
     }
 
-    if (opdFilters.kritisOnly) {
-      list = list.filter((o) => o.totalDiundang > 0 && o.persentaseKehadiran < 60);
-    }
-    if (opdFilters.waspadaOnly) {
-      list = list.filter(
-        (o) => o.totalDiundang > 0 && o.persentaseKehadiran >= 60 && o.persentaseKehadiran < 80
-      );
-    }
-    if (opdFilters.tertibOnly) {
-      list = list.filter((o) => o.persentaseKehadiran >= 80);
+    if (opdFilters.hasHadirOnly) {
+      list = list.filter((o) => o.hadir + o.mewakili > 0);
     }
     if (opdFilters.zeroOnly) {
-      list = list.filter((o) => o.totalDiundang > 0 && o.hadir + o.mewakili === 0);
+      list = list.filter((o) => o.hadir + o.mewakili === 0);
     }
     if (opdFilters.hasAlpaOnly) {
       list = list.filter((o) => o.tidakHadir > 0);
     }
+    if (opdFilters.hasLuarTitikOnly) {
+      list = list.filter((o) => (o.hadirLuarRadius || 0) > 0);
+    }
 
     if (opdShortcut === "TERAJIN") {
       list = list.filter((o) => o.hadir + o.mewakili > 0);
-    } else if (opdShortcut === "KRITIS") {
-      list = list.filter((o) => o.totalDiundang > 0 && o.persentaseKehadiran < 60);
+    } else if (opdShortcut === "JARANG") {
+      list = list.filter((o) => o.hadir + o.mewakili > 0);
     } else if (opdShortcut === "NOL") {
-      list = list.filter((o) => o.totalDiundang > 0 && o.hadir + o.mewakili === 0);
+      list = list.filter((o) => o.hadir + o.mewakili === 0);
     }
 
     list.sort((a, b) => {
+      const aTotalHadir = a.hadir + a.mewakili;
+      const bTotalHadir = b.hadir + b.mewakili;
+
       if (opdShortcut === "TERAJIN") {
-        const aTotalHadir = a.hadir + a.mewakili;
-        const bTotalHadir = b.hadir + b.mewakili;
         return (
           bTotalHadir - aTotalHadir ||
-          b.persentaseKehadiran - a.persentaseKehadiran ||
+          b.hadir - a.hadir ||
           a.tidakHadir - b.tidakHadir ||
           a.instansi.localeCompare(b.instansi, "id")
         );
       }
-      if (opdShortcut === "KRITIS") {
-        return a.persentaseKehadiran - b.persentaseKehadiran || b.tidakHadir - a.tidakHadir;
+      if (opdShortcut === "JARANG") {
+        return (
+          aTotalHadir - bTotalHadir ||
+          b.tidakHadir - a.tidakHadir ||
+          a.instansi.localeCompare(b.instansi, "id")
+        );
       }
       if (opdShortcut === "NOL") {
         return b.tidakHadir - a.tidakHadir || a.instansi.localeCompare(b.instansi, "id");
@@ -605,8 +687,6 @@ export default function PublicRekapMonitorClient({
       switch (opdSort.key) {
         case "instansi":
           return m * a.instansi.localeCompare(b.instansi, "id");
-        case "totalDiundang":
-          return m * (a.totalDiundang - b.totalDiundang);
         case "hadir":
           return m * (a.hadir - b.hadir);
         case "mewakili":
@@ -617,9 +697,9 @@ export default function PublicRekapMonitorClient({
           return m * (a.tidakHadir - b.tidakHadir);
         case "hadirLuarRadius":
           return m * ((a.hadirLuarRadius || 0) - (b.hadirLuarRadius || 0));
-        case "persentaseKehadiran":
+        case "totalHadir":
         default:
-          return m * (a.persentaseKehadiran - b.persentaseKehadiran) || b.tidakHadir - a.tidakHadir;
+          return m * (aTotalHadir - bTotalHadir) || b.hadir - a.hadir;
       }
     });
     return list;
@@ -665,11 +745,9 @@ export default function PublicRekapMonitorClient({
     if (pegawaiShortcut === "TERAJIN") {
       list = list.filter((p) => p.hadir + p.mewakili > 0);
     } else if (pegawaiShortcut === "JARANG") {
-      list = list.filter(
-        (p) => p.totalDiundang > 0 && p.hadir + p.mewakili > 0 && p.persentaseKehadiran < 60
-      );
+      list = list.filter((p) => p.hadir + p.mewakili > 0);
     } else if (pegawaiShortcut === "TIDAK_PERNAH") {
-      list = list.filter((p) => p.totalDiundang > 0 && p.hadir + p.mewakili === 0);
+      list = list.filter((p) => p.hadir + p.mewakili === 0);
     }
 
     list.sort((a, b) => {
@@ -679,21 +757,22 @@ export default function PublicRekapMonitorClient({
       if (pegawaiShortcut === "TERAJIN") {
         return (
           bHadir - aHadir ||
-          b.persentaseKehadiran - a.persentaseKehadiran ||
+          b.hadir - a.hadir ||
           (a.tidakHadir || 0) - (b.tidakHadir || 0) ||
           a.nama.localeCompare(b.nama, "id")
         );
       }
       if (pegawaiShortcut === "JARANG") {
         return (
-          a.persentaseKehadiran - b.persentaseKehadiran ||
-          (b.tidakHadir || 0) - (a.tidakHadir || 0)
+          aHadir - bHadir ||
+          (b.tidakHadir || 0) - (a.tidakHadir || 0) ||
+          a.nama.localeCompare(b.nama, "id")
         );
       }
       if (pegawaiShortcut === "TIDAK_PERNAH") {
         return (
           (b.tidakHadir || 0) - (a.tidakHadir || 0) ||
-          b.totalDiundang - a.totalDiundang
+          a.nama.localeCompare(b.nama, "id")
         );
       }
 
@@ -705,20 +784,17 @@ export default function PublicRekapMonitorClient({
           return m * a.instansi.localeCompare(b.instansi, "id");
         case "eselon":
           return m * (a.eselon || "ZZZ").localeCompare(b.eselon || "ZZZ", "id");
-        case "totalDiundang":
-          return m * (a.totalDiundang - b.totalDiundang);
-        case "hadirTotal":
-          return m * (aHadir - bHadir);
+        case "hadir":
+          return m * (a.hadir - b.hadir);
+        case "mewakili":
+          return m * (a.mewakili - b.mewakili);
         case "hadirLuarRadius":
           return m * ((a.hadirLuarRadius || 0) - (b.hadirLuarRadius || 0));
-        case "persentaseKehadiran":
-          return m * (a.persentaseKehadiran - b.persentaseKehadiran);
         case "tidakHadir":
+          return m * ((a.tidakHadir || 0) - (b.tidakHadir || 0));
+        case "hadirTotal":
         default:
-          return (
-            m * ((a.tidakHadir || 0) - (b.tidakHadir || 0)) ||
-            a.persentaseKehadiran - b.persentaseKehadiran
-          );
+          return m * (aHadir - bHadir) || b.hadir - a.hadir;
       }
     });
     return list;
@@ -731,61 +807,9 @@ export default function PublicRekapMonitorClient({
     pegawaiSort,
   ]);
 
-  // Pengolahan & Filter Daftar Kegiatan Beserta Undangan dan Kehadiran Lengkap
+  // Pengolahan & Filter Daftar Kegiatan Beserta Kehadiran Lengkap
   const filteredKegiatanList = useMemo(() => {
-    const rawList = rekapData.kegiatanList || [];
-    const unitSet =
-      config.selectedUnits && config.selectedUnits.length > 0
-        ? new Set(config.selectedUnits)
-        : null;
-
-    let enriched = rawList
-      .map((keg) => {
-        let peserta = keg.peserta || [];
-        if (unitSet) {
-          peserta = peserta.filter((p) => unitSet.has(p.instansi));
-        }
-        if (config.onlyInvited) {
-          peserta = peserta.filter((p) => !p.isNonUndangan);
-        }
-
-        const diundangList = peserta.filter((p) => !p.isNonUndangan);
-        const totalDiundang = diundangList.length > 0 ? diundangList.length : peserta.length;
-        let hadir = 0;
-        let mewakili = 0;
-        let izin = 0;
-        let tidakHadir = 0;
-        let luarTitik = 0;
-
-        for (const p of peserta) {
-          if (p.status === "HADIR") {
-            hadir += 1;
-            if (p.isInsideRadius === false) luarTitik += 1;
-          } else if (p.status === "MEWAKILI") {
-            mewakili += 1;
-          } else if (p.status === "IZIN") {
-            izin += 1;
-          } else {
-            tidakHadir += 1;
-          }
-        }
-
-        const persentase =
-          totalDiundang > 0 ? Math.round(((hadir + mewakili) / totalDiundang) * 100) : 0;
-
-        return {
-          ...keg,
-          peserta,
-          totalDiundang,
-          hadir,
-          mewakili,
-          izin,
-          tidakHadir,
-          luarTitik,
-          persentase,
-        };
-      })
-      .filter((keg) => !unitSet || keg.peserta.length > 0);
+    let enriched = [...baseKegiatanList];
 
     if (kegiatanSearch.trim()) {
       const q = kegiatanSearch.toLowerCase();
@@ -805,8 +829,8 @@ export default function PublicRekapMonitorClient({
     if (kegiatanFilters.adaAlpa) {
       enriched = enriched.filter((k) => k.tidakHadir > 0);
     }
-    if (kegiatanFilters.lowAttendance) {
-      enriched = enriched.filter((k) => k.totalDiundang > 0 && k.persentase < 80);
+    if (kegiatanFilters.belowAverage) {
+      enriched = enriched.filter((k) => k.totalHadir < attendancePerEventStats.avgHadir);
     }
     if (kegiatanFilters.adaLuarTitik) {
       enriched = enriched.filter((k) => k.luarTitik > 0);
@@ -817,8 +841,6 @@ export default function PublicRekapMonitorClient({
       switch (kegiatanSort.key) {
         case "namaKegiatan":
           return m * a.namaKegiatan.localeCompare(b.namaKegiatan, "id");
-        case "diundang":
-          return m * (a.totalDiundang - b.totalDiundang);
         case "hadir":
           return m * (a.hadir - b.hadir);
         case "mewakili":
@@ -829,8 +851,8 @@ export default function PublicRekapMonitorClient({
           return m * (a.tidakHadir - b.tidakHadir);
         case "luarTitik":
           return m * (a.luarTitik - b.luarTitik);
-        case "persentase":
-          return m * (a.persentase - b.persentase);
+        case "totalHadir":
+          return m * (a.totalHadir - b.totalHadir);
         case "tanggal":
         default:
           return m * (new Date(a.tanggal).getTime() - new Date(b.tanggal).getTime());
@@ -839,9 +861,8 @@ export default function PublicRekapMonitorClient({
 
     return enriched;
   }, [
-    rekapData.kegiatanList,
-    config.selectedUnits,
-    config.onlyInvited,
+    baseKegiatanList,
+    attendancePerEventStats.avgHadir,
     kegiatanSearch,
     kegiatanFilters,
     kegiatanSort,
@@ -973,14 +994,12 @@ export default function PublicRekapMonitorClient({
   }, [rekapData.kegiatanList, config.selectedUnits, config.onlyInvited]);
 
   const totalPartisipasi = grafis.status.hadir + grafis.status.mewakili;
-  const totalPresensiMasuk = totalPartisipasi + grafis.status.izin + grafis.status.tidakHadir;
 
   const opdActiveFilterCount =
-    Number(opdFilters.kritisOnly) +
-    Number(opdFilters.waspadaOnly) +
-    Number(opdFilters.tertibOnly) +
+    Number(opdFilters.hasHadirOnly) +
     Number(opdFilters.zeroOnly) +
-    Number(opdFilters.hasAlpaOnly);
+    Number(opdFilters.hasAlpaOnly) +
+    Number(opdFilters.hasLuarTitikOnly);
 
   const pegawaiActiveFilterCount =
     Number(pegawaiFilters.alpaOnly) +
@@ -991,7 +1010,7 @@ export default function PublicRekapMonitorClient({
 
   const kegiatanActiveFilterCount =
     Number(kegiatanFilters.adaAlpa) +
-    Number(kegiatanFilters.lowAttendance) +
+    Number(kegiatanFilters.belowAverage) +
     Number(kegiatanFilters.adaLuarTitik) +
     Number(kegiatanFilters.expandAll);
 
@@ -1158,14 +1177,18 @@ export default function PublicRekapMonitorClient({
         <section className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-zinc-800">
           <div className="px-4 py-3 flex flex-col justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              Capaian Kehadiran
+              Rata-rata Hadir / Acara
             </span>
-            <div className="flex items-baseline justify-between mt-1">
+            <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50">
-                {grafis.kpi.rataRataKehadiran}%
+                {attendancePerEventStats.avgHadir.toLocaleString("id-ID")}
+                <span className="text-xs font-bold text-slate-500 dark:text-zinc-400 ml-1">org</span>
               </span>
-              <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
-                Target ≥ 80%
+              <span
+                className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400"
+                title={`Kisaran hadir per acara: ${attendancePerEventStats.minHadir} s/d ${attendancePerEventStats.maxHadir} orang`}
+              >
+                Umum: {attendancePerEventStats.medianHadir.toLocaleString("id-ID")} org
               </span>
             </div>
           </div>
@@ -1176,24 +1199,24 @@ export default function PublicRekapMonitorClient({
             </span>
             <div className="flex items-baseline justify-between mt-1">
               <span className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50">
-                {grafis.kpi.totalAgenda}
+                {baseKegiatanList.length > 0 ? baseKegiatanList.length : grafis.kpi.totalAgenda}
               </span>
-              <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
-                {grafis.kpi.jumlahOpd} OPD Terdata
+              <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
+                Min {attendancePerEventStats.minHadir} • Maks {attendancePerEventStats.maxHadir}
               </span>
             </div>
           </div>
 
           <div className="px-4 py-3 flex flex-col justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              Hadir &amp; Mewakili
+              Total Kehadiran
             </span>
-            <div className="flex items-baseline justify-between mt-1">
+            <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
                 {totalPartisipasi.toLocaleString("id-ID")}
               </span>
               <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
-                dari {totalPresensiMasuk.toLocaleString("id-ID")}
+                Hadir {grafis.status.hadir.toLocaleString("id-ID")} • Wakil {grafis.status.mewakili.toLocaleString("id-ID")}
               </span>
             </div>
           </div>
@@ -1214,14 +1237,14 @@ export default function PublicRekapMonitorClient({
 
           <div className="px-4 py-3 flex flex-col justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              OPD Kritis (&lt; 60%)
+              OPD Aktif Hadir
             </span>
             <div className="flex items-baseline justify-between mt-1">
-              <span className="text-2xl font-extrabold tabular-nums text-rose-700 dark:text-rose-400">
-                {opdAlertCounts.opdKritisCount}
+              <span className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50">
+                {opdAttendanceStats.opdAktifCount}
               </span>
               <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
-                Nol Hadir: {opdAlertCounts.opdZeroCount}
+                Belum Hadir: {opdAttendanceStats.opdZeroCount}
               </span>
             </div>
           </div>
@@ -1243,19 +1266,19 @@ export default function PublicRekapMonitorClient({
 
         {/* 3. STRIP ANALITIK RINGKAS: ESELON & TREN 12 BULAN */}
         <section className="shrink-0 grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-zinc-800">
-          {/* Kolom 1: Kepatuhan per Jenjang Eselon (5 Col) */}
+          {/* Kolom 1: Kehadiran per Jenjang Eselon (5 Col) */}
           <div className="lg:col-span-5 px-4 py-3 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5 border-b border-slate-200 dark:border-zinc-800 pb-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300">
-                Rasio per Jenjang Eselon
+                Kehadiran per Jenjang Eselon
               </span>
               <span className="text-[11px] font-semibold text-slate-600 dark:text-zinc-400">
-                Hadir / Undang
+                Jumlah Hadir
               </span>
             </div>
             <div className="grid grid-cols-2 gap-x-5 gap-y-1.5">
               {grafis.eselon
-                .filter((e) => e.diundangTotal > 0)
+                .filter((e) => e.hadirTotal > 0 || e.diundangTotal > 0)
                 .slice(0, 4)
                 .map((es) => (
                   <div
@@ -1266,7 +1289,7 @@ export default function PublicRekapMonitorClient({
                       {es.label}
                     </span>
                     <span className="text-xs tabular-nums font-bold text-slate-950 dark:text-zinc-100">
-                      {es.hadirTotal}/{es.diundangTotal} ({es.persentase}%)
+                      {es.hadirTotal.toLocaleString("id-ID")} org
                     </span>
                   </div>
                 ))}
@@ -1277,7 +1300,7 @@ export default function PublicRekapMonitorClient({
           <div className="lg:col-span-7 px-4 py-3 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5 border-b border-slate-200 dark:border-zinc-800 pb-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300">
-                Tren Capaian Bulanan (%)
+                Rata-rata Hadir / Acara Bulanan (Org)
               </span>
               {grafis.topKegiatan[0] && (
                 <span
@@ -1292,8 +1315,13 @@ export default function PublicRekapMonitorClient({
               {fullYearMonths.map((m) => (
                 <div
                   key={m.key}
+                  title={
+                    m.jumlahAcara > 0
+                      ? `${m.label}: rata-rata ${m.avgHadir} org/acara (${m.totalHadir} hadir di ${m.jumlahAcara} acara)`
+                      : `${m.label}: belum ada acara`
+                  }
                   className={`text-center py-1 px-0.5 rounded border ${
-                    m.diundang > 0
+                    m.jumlahAcara > 0
                       ? "bg-white dark:bg-zinc-800 border-slate-300 dark:border-zinc-700"
                       : "bg-slate-100/70 dark:bg-zinc-900/40 border-slate-200/70 dark:border-zinc-800/60"
                   }`}
@@ -1303,16 +1331,12 @@ export default function PublicRekapMonitorClient({
                   </span>
                   <span
                     className={`block text-xs font-extrabold tabular-nums mt-0.5 ${
-                      m.diundang === 0
+                      m.jumlahAcara === 0
                         ? "text-slate-400 dark:text-zinc-600 font-normal"
-                        : m.persentase >= 80
-                        ? "text-emerald-700 dark:text-emerald-400"
-                        : m.persentase >= 60
-                        ? "text-amber-700 dark:text-amber-400"
-                        : "text-rose-700 dark:text-rose-400"
+                        : "text-emerald-700 dark:text-emerald-400"
                     }`}
                   >
-                    {m.diundang > 0 ? `${m.persentase}%` : "-"}
+                    {m.jumlahAcara > 0 ? m.avgHadir : "-"}
                   </span>
                 </div>
               ))}
@@ -1385,29 +1409,20 @@ export default function PublicRekapMonitorClient({
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={opdFilters.kritisOnly}
-                          onChange={(e) => updateOpdFilter("kritisOnly", e.target.checked)}
+                          checked={opdFilters.hasHadirOnly}
+                          onChange={(e) => updateOpdFilter("hasHadirOnly", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
                         />
-                        <span>Kritis (&lt; 60%)</span>
+                        <span>Pernah Hadir (&gt; 0)</span>
                       </label>
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={opdFilters.waspadaOnly}
-                          onChange={(e) => updateOpdFilter("waspadaOnly", e.target.checked)}
+                          checked={opdFilters.zeroOnly}
+                          onChange={(e) => updateOpdFilter("zeroOnly", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
                         />
-                        <span>Waspada (60-79%)</span>
-                      </label>
-                      <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={opdFilters.tertibOnly}
-                          onChange={(e) => updateOpdFilter("tertibOnly", e.target.checked)}
-                          className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
-                        />
-                        <span>Tertib (≥ 80%)</span>
+                        <span>Belum Pernah Hadir (0)</span>
                       </label>
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
@@ -1421,11 +1436,11 @@ export default function PublicRekapMonitorClient({
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={opdFilters.zeroOnly}
-                          onChange={(e) => updateOpdFilter("zeroOnly", e.target.checked)}
+                          checked={opdFilters.hasLuarTitikOnly}
+                          onChange={(e) => updateOpdFilter("hasLuarTitikOnly", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
                         />
-                        <span>0% Hadir</span>
+                        <span>Ada Luar Titik</span>
                       </label>
                     </div>
                   )}
@@ -1436,8 +1451,8 @@ export default function PublicRekapMonitorClient({
                 {(
                   [
                     { id: "TERAJIN", label: "OPD Terajin" },
-                    { id: "KRITIS", label: "Kritis (< 60%)" },
-                    { id: "NOL", label: "0% Hadir" },
+                    { id: "JARANG", label: "Jarang Hadir" },
+                    { id: "NOL", label: "Belum Hadir (0)" },
                   ] as const
                 ).map((sc) => (
                   <button
@@ -1448,6 +1463,8 @@ export default function PublicRekapMonitorClient({
                       opdShortcut === sc.id
                         ? sc.id === "TERAJIN"
                           ? "bg-emerald-700 text-white border-emerald-700"
+                          : sc.id === "JARANG"
+                          ? "bg-amber-600 text-white border-amber-600"
                           : "bg-rose-700 text-white border-rose-700"
                         : "bg-white dark:bg-zinc-800/90 text-slate-700 dark:text-zinc-300 border-slate-300 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800"
                     }`}
@@ -1470,15 +1487,6 @@ export default function PublicRekapMonitorClient({
                         active={opdSort.key === "instansi"}
                         dir={opdSort.dir}
                         onClick={() => handleToggleOpdSort("instansi")}
-                      />
-                    </th>
-                    <th className="py-2.5 px-2 text-right w-16">
-                      <SortHeaderButton
-                        label="Undang"
-                        active={opdSort.key === "totalDiundang"}
-                        dir={opdSort.dir}
-                        align="right"
-                        onClick={() => handleToggleOpdSort("totalDiundang")}
                       />
                     </th>
                     <th className="py-2.5 px-2 text-right w-16">
@@ -1526,13 +1534,13 @@ export default function PublicRekapMonitorClient({
                         onClick={() => handleToggleOpdSort("hadirLuarRadius")}
                       />
                     </th>
-                    <th className="py-2.5 px-3 text-right w-20">
+                    <th className="py-2.5 px-3 text-right w-24">
                       <SortHeaderButton
-                        label="Capaian"
-                        active={opdSort.key === "persentaseKehadiran"}
+                        label="Total Hadir"
+                        active={opdSort.key === "totalHadir"}
                         dir={opdSort.dir}
                         align="right"
-                        onClick={() => handleToggleOpdSort("persentaseKehadiran")}
+                        onClick={() => handleToggleOpdSort("totalHadir")}
                       />
                     </th>
                   </tr>
@@ -1541,7 +1549,7 @@ export default function PublicRekapMonitorClient({
                   {filteredOpdList.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={9}
+                        colSpan={8}
                         className="py-12 text-center text-slate-600 dark:text-zinc-400 font-medium text-xs"
                       >
                         Tidak ada Perangkat Daerah yang sesuai dengan filter.
@@ -1549,13 +1557,11 @@ export default function PublicRekapMonitorClient({
                     </tr>
                   ) : (
                     filteredOpdList.map((opd, idx) => {
-                      const isLow = opd.totalDiundang > 0 && opd.persentaseKehadiran < 60;
+                      const totalHadir = opd.hadir + opd.mewakili;
                       return (
                         <tr
                           key={opd.instansi}
-                          className={`hover:bg-slate-100/70 dark:hover:bg-zinc-800/60 transition-colors ${
-                            isLow ? "bg-rose-50/50 dark:bg-rose-950/20" : ""
-                          }`}
+                          className="hover:bg-slate-100/70 dark:hover:bg-zinc-800/60 transition-colors"
                         >
                           <td className="py-2.5 px-2.5 text-center font-semibold text-slate-500 dark:text-zinc-400">
                             {idx + 1}
@@ -1567,9 +1573,6 @@ export default function PublicRekapMonitorClient({
                             >
                               {opd.instansi}
                             </span>
-                          </td>
-                          <td className="py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
-                            {opd.totalDiundang}
                           </td>
                           <td className="py-2.5 px-2 text-right font-bold text-emerald-700 dark:text-emerald-400">
                             {opd.hadir}
@@ -1601,14 +1604,12 @@ export default function PublicRekapMonitorClient({
                           <td className="py-2.5 px-3 text-right font-extrabold">
                             <span
                               className={`inline-block px-2 py-0.5 rounded border text-xs ${
-                                opd.persentaseKehadiran >= 80
+                                totalHadir > 0
                                   ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
-                                  : opd.persentaseKehadiran >= 60
-                                  ? "bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800"
-                                  : "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                                  : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border-slate-300 dark:border-zinc-700"
                               }`}
                             >
-                              {opd.persentaseKehadiran}%
+                              {totalHadir} org
                             </span>
                           </td>
                         </tr>
@@ -1787,20 +1788,20 @@ export default function PublicRekapMonitorClient({
                     </th>
                     <th className="py-2.5 px-2 text-right w-16">
                       <SortHeaderButton
-                        label="Undang"
-                        active={pegawaiSort.key === "totalDiundang"}
+                        label="Hadir"
+                        active={pegawaiSort.key === "hadir"}
                         dir={pegawaiSort.dir}
                         align="right"
-                        onClick={() => handleTogglePegawaiSort("totalDiundang")}
+                        onClick={() => handleTogglePegawaiSort("hadir")}
                       />
                     </th>
-                    <th className="py-2.5 px-2 text-right w-16">
+                    <th className="hidden sm:table-cell py-2.5 px-2 text-right w-16">
                       <SortHeaderButton
-                        label="Hadir"
-                        active={pegawaiSort.key === "hadirTotal"}
+                        label="Wakil"
+                        active={pegawaiSort.key === "mewakili"}
                         dir={pegawaiSort.dir}
                         align="right"
-                        onClick={() => handleTogglePegawaiSort("hadirTotal")}
+                        onClick={() => handleTogglePegawaiSort("mewakili")}
                       />
                     </th>
                     <th className="py-2.5 px-2 text-right w-14">
@@ -1821,13 +1822,13 @@ export default function PublicRekapMonitorClient({
                         onClick={() => handleTogglePegawaiSort("hadirLuarRadius")}
                       />
                     </th>
-                    <th className="py-2.5 px-3 text-right w-20">
+                    <th className="py-2.5 px-3 text-right w-24">
                       <SortHeaderButton
-                        label="Capaian"
-                        active={pegawaiSort.key === "persentaseKehadiran"}
+                        label="Total Hadir"
+                        active={pegawaiSort.key === "hadirTotal"}
                         dir={pegawaiSort.dir}
                         align="right"
-                        onClick={() => handleTogglePegawaiSort("persentaseKehadiran")}
+                        onClick={() => handleTogglePegawaiSort("hadirTotal")}
                       />
                     </th>
                   </tr>
@@ -1845,13 +1846,10 @@ export default function PublicRekapMonitorClient({
                   ) : (
                     filteredPegawaiList.map((p, idx) => {
                       const hadirTotal = p.hadir + p.mewakili;
-                      const highAlpa = (p.tidakHadir || 0) >= 1 && p.persentaseKehadiran < 60;
                       return (
                         <tr
                           key={`${p.nama}_${idx}`}
-                          className={`hover:bg-slate-100/70 dark:hover:bg-zinc-800/60 transition-colors ${
-                            highAlpa ? "bg-rose-50/50 dark:bg-rose-950/20" : ""
-                          }`}
+                          className="hover:bg-slate-100/70 dark:hover:bg-zinc-800/60 transition-colors"
                         >
                           <td className="py-2.5 px-2.5 text-center font-semibold text-slate-500 dark:text-zinc-400">
                             {idx + 1}
@@ -1881,11 +1879,11 @@ export default function PublicRekapMonitorClient({
                               {p.instansi}
                             </span>
                           </td>
-                          <td className="py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
-                            {p.totalDiundang}
-                          </td>
                           <td className="py-2.5 px-2 text-right font-bold text-emerald-700 dark:text-emerald-400">
-                            {hadirTotal}
+                            {p.hadir}
+                          </td>
+                          <td className="hidden sm:table-cell py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
+                            {p.mewakili}
                           </td>
                           <td
                             className={`py-2.5 px-2 text-right font-extrabold ${
@@ -1908,14 +1906,12 @@ export default function PublicRekapMonitorClient({
                           <td className="py-2.5 px-3 text-right font-extrabold">
                             <span
                               className={`inline-block px-2 py-0.5 rounded border text-xs ${
-                                p.persentaseKehadiran >= 80
+                                hadirTotal > 0
                                   ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
-                                  : p.persentaseKehadiran >= 60
-                                  ? "bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800"
-                                  : "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                                  : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border-slate-300 dark:border-zinc-700"
                               }`}
                             >
-                              {p.persentaseKehadiran}%
+                              {hadirTotal}x
                             </span>
                           </td>
                         </tr>
@@ -1935,14 +1931,14 @@ export default function PublicRekapMonitorClient({
           isDark={resolvedDark}
         />
 
-        {/* 6. DAFTAR KEGIATAN, UNDANGAN & KEHADIRAN LENGKAP */}
+        {/* 6. DAFTAR KEGIATAN & KEHADIRAN PER ACARA */}
         <section className="bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs">
           {/* Toolbar Filter Kegiatan */}
           <div className="p-3 sm:px-5 bg-slate-50 dark:bg-zinc-900 rounded-t-lg border-b border-slate-300 dark:border-zinc-800 space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-zinc-100">
-                  Daftar Kegiatan, Undangan &amp; Kehadiran Lengkap
+                  Daftar Kegiatan &amp; Kehadiran per Acara
                 </h2>
                 <span className="text-xs font-bold tabular-nums text-slate-700 dark:text-zinc-200 bg-slate-200 dark:bg-zinc-800 px-2 py-0.5 rounded">
                   {filteredKegiatanList.length}
@@ -2008,11 +2004,11 @@ export default function PublicRekapMonitorClient({
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={kegiatanFilters.lowAttendance}
-                          onChange={(e) => updateKegiatanFilter("lowAttendance", e.target.checked)}
+                          checked={kegiatanFilters.belowAverage}
+                          onChange={(e) => updateKegiatanFilter("belowAverage", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
                         />
-                        <span>Capaian &lt; 80%</span>
+                        <span>Di Bawah Rata-rata (&lt; {attendancePerEventStats.avgHadir} org)</span>
                       </label>
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
@@ -2088,15 +2084,6 @@ export default function PublicRekapMonitorClient({
                       onClick={() => handleToggleKegiatanSort("namaKegiatan")}
                     />
                   </th>
-                  <th className="py-2.5 px-2 text-right w-20">
-                    <SortHeaderButton
-                      label="Diundang"
-                      active={kegiatanSort.key === "diundang"}
-                      dir={kegiatanSort.dir}
-                      align="right"
-                      onClick={() => handleToggleKegiatanSort("diundang")}
-                    />
-                  </th>
                   <th className="py-2.5 px-2 text-right w-16">
                     <SortHeaderButton
                       label="Hadir"
@@ -2142,13 +2129,13 @@ export default function PublicRekapMonitorClient({
                       onClick={() => handleToggleKegiatanSort("luarTitik")}
                     />
                   </th>
-                  <th className="py-2.5 px-3 text-right w-20">
+                  <th className="py-2.5 px-3 text-right w-24">
                     <SortHeaderButton
-                      label="Capaian"
-                      active={kegiatanSort.key === "persentase"}
+                      label="Total Hadir"
+                      active={kegiatanSort.key === "totalHadir"}
                       dir={kegiatanSort.dir}
                       align="right"
-                      onClick={() => handleToggleKegiatanSort("persentase")}
+                      onClick={() => handleToggleKegiatanSort("totalHadir")}
                     />
                   </th>
                   <th className="py-2.5 px-3 text-center w-12">Detail</th>
@@ -2158,7 +2145,7 @@ export default function PublicRekapMonitorClient({
                 {filteredKegiatanList.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={11}
+                      colSpan={10}
                       className="py-12 text-center text-slate-600 dark:text-zinc-400 font-medium text-xs"
                     >
                       Tidak ada kegiatan yang sesuai dengan filter.
@@ -2208,9 +2195,6 @@ export default function PublicRekapMonitorClient({
                               )}
                             </div>
                           </td>
-                          <td className="py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
-                            {keg.totalDiundang}
-                          </td>
                           <td className="py-2.5 px-2 text-right font-bold text-emerald-700 dark:text-emerald-400">
                             {keg.hadir}
                           </td>
@@ -2241,14 +2225,12 @@ export default function PublicRekapMonitorClient({
                           <td className="py-2.5 px-3 text-right font-extrabold">
                             <span
                               className={`inline-block px-2 py-0.5 rounded border text-xs ${
-                                keg.persentase >= 80
+                                keg.totalHadir > 0
                                   ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
-                                  : keg.persentase >= 60
-                                  ? "bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800"
-                                  : "bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800"
+                                  : "bg-slate-100 dark:bg-zinc-800 text-slate-600 dark:text-zinc-400 border-slate-300 dark:border-zinc-700"
                               }`}
                             >
-                              {keg.persentase}%
+                              {keg.totalHadir} org
                             </span>
                           </td>
                           <td className="py-2.5 px-3 text-center">
@@ -2259,7 +2241,7 @@ export default function PublicRekapMonitorClient({
                                 toggleKegiatanExpand(keg.id);
                               }}
                               className="inline-flex items-center justify-center w-7 h-7 rounded border border-slate-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800"
-                              title={isExpanded ? "Tutup rincian" : "Lihat rincian undangan & kehadiran"}
+                              title={isExpanded ? "Tutup rincian" : "Lihat rincian kehadiran"}
                             >
                               {isExpanded ? (
                                 <ChevronUp className="w-4 h-4" />
@@ -2270,15 +2252,15 @@ export default function PublicRekapMonitorClient({
                           </td>
                         </tr>
 
-                        {/* SUB-TABEL UNDANGAN & KEHADIRAN LENGKAP */}
+                        {/* SUB-TABEL KEHADIRAN LENGKAP */}
                         {isExpanded && (
                           <tr className="bg-slate-50/80 dark:bg-zinc-950/60">
-                            <td colSpan={11} className="p-3 sm:px-6 sm:py-4">
+                            <td colSpan={10} className="p-3 sm:px-6 sm:py-4">
                               <div className="border border-slate-300 dark:border-zinc-800 rounded bg-white dark:bg-zinc-900 overflow-hidden">
                                 <div className="px-3 py-2 bg-slate-100 dark:bg-zinc-950 border-b border-slate-300 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700 dark:text-zinc-300">
                                   <span>
-                                    Daftar Undangan &amp; Kehadiran ({sortedPeserta.length} dari{" "}
-                                    {keg.peserta.length} Peserta)
+                                    Rincian Kehadiran Peserta ({sortedPeserta.length} dari{" "}
+                                    {keg.peserta.length} Terdata)
                                   </span>
                                   <div className="flex flex-wrap items-center gap-3 tabular-nums">
                                     <span className="text-emerald-700 dark:text-emerald-400">

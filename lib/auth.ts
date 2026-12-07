@@ -39,34 +39,60 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const parsed = loginSchema.safeParse(credentials);
         if (!parsed.success) return null;
 
-        const { username, password } = parsed.data;
+        const rawUsername = parsed.data.username;
+        const cleanUsername = rawUsername.trim().replace(/^@+/, "");
+        const password = parsed.data.password;
+
+        if (!cleanUsername) return null;
 
         // 1. Cek Rate Limit (Maksimal 5 percobaan gagal per 15 menit)
-        const rateCheck = checkLoginRateLimit(username);
+        const rateCheck = checkLoginRateLimit(cleanUsername);
         if (!rateCheck.allowed) {
-          console.warn(`[auth] Rate limit lockout for username: ${username}`);
+          console.warn(`[auth] Rate limit lockout for username: ${cleanUsername}`);
           return null;
         }
 
         try {
-          const user = await prisma.user.findUnique({
-            where: { username },
+          let user = await prisma.user.findFirst({
+            where: {
+              username: {
+                equals: cleanUsername,
+                mode: "insensitive",
+              },
+            },
             include: { team: true },
           });
 
+          // Fallback jika akun lama tersimpan dengan spasi atau awalan @
+          if (!user && rawUsername !== cleanUsername) {
+            user = await prisma.user.findFirst({
+              where: {
+                username: {
+                  equals: rawUsername,
+                  mode: "insensitive",
+                },
+              },
+              include: { team: true },
+            });
+          }
+
           if (!user) {
-            recordLoginFailure(username);
+            recordLoginFailure(cleanUsername);
             return null;
           }
 
-          const isValid = await bcrypt.compare(password, user.passwordHash);
+          let isValid = await bcrypt.compare(password, user.passwordHash);
+          if (!isValid && password !== password.trim()) {
+            isValid = await bcrypt.compare(password.trim(), user.passwordHash);
+          }
+
           if (!isValid) {
-            recordLoginFailure(username);
+            recordLoginFailure(cleanUsername);
             return null;
           }
 
           // Login Berhasil -> Reset counter kegagalan
-          resetLoginAttempts(username);
+          resetLoginAttempts(cleanUsername);
 
           return {
             id: user.id,
@@ -74,7 +100,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             email: user.username,
             role: user.role,
             teamId: user.teamId,
-            teamName: user.team.name,
+            teamName: user.team?.name || "",
           };
         } catch (error: any) {
           console.error("[auth] authorize error:", error);

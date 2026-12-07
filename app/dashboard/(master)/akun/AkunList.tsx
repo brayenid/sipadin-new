@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { UserRole } from "@prisma/client";
 import { createAkun, updateAkun, deleteAkun } from "@/app/actions/akun";
-import { Loader2, Plus, Trash2, Edit, ShieldAlert, KeyRound } from "lucide-react";
+import { Loader2, Plus, Trash2, Edit, ShieldAlert, Eye, EyeOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 
@@ -49,6 +49,7 @@ export default function AkunList({ initialData }: { initialData: Akun[] }) {
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   // Form State
+  const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     username: "",
@@ -65,6 +66,7 @@ export default function AkunList({ initialData }: { initialData: Akun[] }) {
   const handleOpenCreate = () => {
     setIsEditMode(false);
     setCurrentId(null);
+    setShowPassword(false);
     setFormData({ name: "", username: "", passwordRaw: "", role: "TIM_KERJA" });
     setErrorMsg(null);
     setIsOpen(true);
@@ -73,6 +75,7 @@ export default function AkunList({ initialData }: { initialData: Akun[] }) {
   const handleOpenEdit = (akun: Akun) => {
     setIsEditMode(true);
     setCurrentId(akun.id);
+    setShowPassword(false);
     setFormData({
       name: akun.name,
       username: akun.username,
@@ -200,13 +203,21 @@ export default function AkunList({ initialData }: { initialData: Akun[] }) {
                 <Label>{isEditMode ? "Ubah Password (Kosongkan jika tidak ingin diubah)" : "Password"}</Label>
                 <div className="relative">
                   <Input 
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     required={!isEditMode}
                     value={formData.passwordRaw}
                     onChange={(e) => setFormData({...formData, passwordRaw: e.target.value})}
                     placeholder={isEditMode ? "Masukkan password baru" : "Masukkan password"}
+                    className="pr-10"
                   />
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute right-3 top-2.5" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
@@ -245,7 +256,10 @@ export default function AkunList({ initialData }: { initialData: Akun[] }) {
                     <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-[10px] px-1.5 py-0">Admin</Badge>
                   )}
                 </div>
-                <p className="text-xs text-slate-500 font-medium">@{akun.username}</p>
+                <p className="text-xs text-slate-500 font-medium">
+                  <span className="select-none">@</span>
+                  {akun.username}
+                </p>
                 
                 <div className="mt-4 text-xs text-slate-400">
                   Dibuat: {new Date(akun.createdAt).toLocaleDateString("id-ID")}

@@ -49,21 +49,35 @@ export async function createAkun(data: {
 }) {
   const sessionUser = await requireSuperAdmin();
 
-  // Validasi unik username
-  const existing = await prisma.user.findUnique({
-    where: { username: data.username },
+  const cleanUsername = data.username.trim().replace(/^@+/, "");
+  const cleanPassword = data.passwordRaw.trim();
+  if (!cleanUsername) {
+    throw new Error("Username tidak boleh kosong.");
+  }
+  if (!cleanPassword) {
+    throw new Error("Password tidak boleh kosong.");
+  }
+
+  // Validasi unik username (case-insensitive)
+  const existing = await prisma.user.findFirst({
+    where: {
+      username: {
+        equals: cleanUsername,
+        mode: "insensitive",
+      },
+    },
   });
   if (existing) {
     throw new Error("Username sudah digunakan.");
   }
 
   const salt = await bcrypt.genSalt(10);
-  const passwordHash = await bcrypt.hash(data.passwordRaw, salt);
+  const passwordHash = await bcrypt.hash(cleanPassword, salt);
 
   await prisma.user.create({
     data: {
-      name: data.name,
-      username: data.username,
+      name: data.name.trim(),
+      username: cleanUsername,
       passwordHash,
       role: data.role,
       teamId: sessionUser.teamId,
@@ -93,10 +107,21 @@ export async function updateAkun(
     throw new Error("Akun tidak ditemukan atau Anda tidak memiliki akses.");
   }
 
-  // Jika ubah username, cek apakah sudah dipakai user lain
-  if (data.username !== targetUser.username) {
-    const existing = await prisma.user.findUnique({
-      where: { username: data.username },
+  const cleanUsername = data.username.trim().replace(/^@+/, "");
+  if (!cleanUsername) {
+    throw new Error("Username tidak boleh kosong.");
+  }
+
+  // Jika ubah username, cek apakah sudah dipakai user lain (case-insensitive)
+  if (cleanUsername.toLowerCase() !== targetUser.username.toLowerCase()) {
+    const existing = await prisma.user.findFirst({
+      where: {
+        username: {
+          equals: cleanUsername,
+          mode: "insensitive",
+        },
+        NOT: { id },
+      },
     });
     if (existing) {
       throw new Error("Username sudah digunakan oleh akun lain.");
@@ -104,14 +129,14 @@ export async function updateAkun(
   }
 
   const updateData: any = {
-    name: data.name,
-    username: data.username,
+    name: data.name.trim(),
+    username: cleanUsername,
     role: data.role,
   };
 
   if (data.passwordRaw && data.passwordRaw.trim().length > 0) {
     const salt = await bcrypt.genSalt(10);
-    updateData.passwordHash = await bcrypt.hash(data.passwordRaw, salt);
+    updateData.passwordHash = await bcrypt.hash(data.passwordRaw.trim(), salt);
   }
 
   await prisma.user.update({

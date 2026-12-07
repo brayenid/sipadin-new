@@ -38,11 +38,12 @@ export default function LoginPage() {
 
   const onSubmit = async (data: LoginFormValues) => {
     setErrorMsg(null)
+    const cleanUsername = data.username.trim().replace(/^@+/, '')
 
     // Cek apakah akun sedang terkunci karena rate limit
     try {
       const { checkRateLimitStatus } = await import('@/app/actions/akun')
-      const status = await checkRateLimitStatus(data.username)
+      const status = await checkRateLimitStatus(cleanUsername)
       if (!status.allowed) {
         setErrorMsg(status.message || 'Terlalu banyak percobaan login gagal. Silakan coba lagi nanti.')
         return
@@ -52,7 +53,7 @@ export default function LoginPage() {
     }
 
     const result = await signIn('credentials', {
-      username: data.username,
+      username: cleanUsername,
       password: data.password,
       redirect: false
     })
@@ -61,7 +62,7 @@ export default function LoginPage() {
       // Cek kembali status rate limit setelah percobaan gagal
       try {
         const { checkRateLimitStatus } = await import('@/app/actions/akun')
-        const status = await checkRateLimitStatus(data.username)
+        const status = await checkRateLimitStatus(cleanUsername)
         if (!status.allowed) {
           setErrorMsg(status.message || 'Batas percobaan login terlampaui. Akun dibatasi sementara.')
         } else if (status.remainingAttempts <= 2) {
