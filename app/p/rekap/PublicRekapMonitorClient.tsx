@@ -1263,7 +1263,7 @@ export default function PublicRekapMonitorClient({
 
           <div className="px-4 py-3 flex flex-col justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              OPD Aktif Hadir
+              Unit Aktif Hadir
             </span>
             <div className="flex items-baseline justify-between mt-1">
               <span className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50">
@@ -1379,7 +1379,7 @@ export default function PublicRekapMonitorClient({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-zinc-100">
-                    Tabel Perangkat Daerah (OPD)
+                    Tabel Unit
                   </h2>
                   <span className="text-xs font-bold tabular-nums text-slate-700 dark:text-zinc-200 bg-slate-200 dark:bg-zinc-800 px-2 py-0.5 rounded">
                     {filteredOpdList.length}
@@ -1390,7 +1390,7 @@ export default function PublicRekapMonitorClient({
                   <Search className="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Cari nama perangkat daerah..."
+                    placeholder="Cari nama unit..."
                     value={opdSearch}
                     onChange={(e) => setOpdSearch(e.target.value)}
                     className="w-full h-8 pl-8 pr-7 text-xs font-medium bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 rounded text-slate-900 dark:text-zinc-100 placeholder:text-slate-500 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-500 dark:focus:border-zinc-500"
@@ -1476,7 +1476,7 @@ export default function PublicRekapMonitorClient({
 
                 {(
                   [
-                    { id: "TERAJIN", label: "OPD Terajin" },
+                    { id: "TERAJIN", label: "Unit Terajin" },
                     { id: "JARANG", label: "Jarang Hadir" },
                     { id: "NOL", label: "Belum Hadir (0)" },
                   ] as const
@@ -1509,7 +1509,7 @@ export default function PublicRekapMonitorClient({
                     <th className="py-2.5 px-2.5 text-center w-9">No</th>
                     <th className="py-2.5 px-3">
                       <SortHeaderButton
-                        label="Perangkat Daerah (OPD)"
+                        label="Unit"
                         active={opdSort.key === "instansi"}
                         dir={opdSort.dir}
                         onClick={() => handleToggleOpdSort("instansi")}
@@ -1578,7 +1578,7 @@ export default function PublicRekapMonitorClient({
                         colSpan={8}
                         className="py-12 text-center text-slate-600 dark:text-zinc-400 font-medium text-xs"
                       >
-                        Tidak ada Perangkat Daerah yang sesuai dengan filter.
+                        Tidak ada Unit yang sesuai dengan filter.
                       </td>
                     </tr>
                   ) : (
@@ -1665,7 +1665,7 @@ export default function PublicRekapMonitorClient({
                   <Search className="w-4 h-4 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
-                    placeholder="Cari nama, jabatan, OPD..."
+                    placeholder="Cari nama, jabatan, unit..."
                     value={pegawaiSearch}
                     onChange={(e) => setPegawaiSearch(e.target.value)}
                     className="w-full h-8 pl-8 pr-7 text-xs font-medium bg-white dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 rounded text-slate-900 dark:text-zinc-100 placeholder:text-slate-500 dark:placeholder:text-zinc-500 focus:outline-none focus:border-slate-500 dark:focus:border-zinc-500"
@@ -1806,7 +1806,7 @@ export default function PublicRekapMonitorClient({
                     </th>
                     <th className="hidden md:table-cell py-2.5 px-2">
                       <SortHeaderButton
-                        label="OPD"
+                        label="Unit"
                         active={pegawaiSort.key === "instansi"}
                         dir={pegawaiSort.dir}
                         onClick={() => handleTogglePegawaiSort("instansi")}
@@ -2319,7 +2319,7 @@ export default function PublicRekapMonitorClient({
                                         </th>
                                         <th className="hidden md:table-cell py-2 px-2.5">
                                           <SortHeaderButton
-                                            label="Perangkat Daerah (OPD)"
+                                            label="Unit"
                                             active={pesertaSort.key === "instansi"}
                                             dir={pesertaSort.dir}
                                             onClick={() => handleTogglePesertaSort("instansi")}
