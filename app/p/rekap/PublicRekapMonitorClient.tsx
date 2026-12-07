@@ -548,7 +548,7 @@ export default function PublicRekapMonitorClient({
       .filter((keg) => !unitSet || keg.peserta.length > 0);
   }, [rekapData.kegiatanList, config.selectedUnits, config.onlyInvited]);
 
-  // Statistik "Berapa orang yang hadir tiap acara" & "Umumnya berapa yang hadir"
+  // Statistik "Berapa orang yang hadir tiap acara" & "Umumnya berapa yang hadir" (berbasis Median & IQR)
   const attendancePerEventStats = useMemo(() => {
     const counts = baseKegiatanList.map((k) => k.totalHadir).sort((a, b) => a - b);
     const totalEvents = counts.length;
@@ -556,21 +556,33 @@ export default function PublicRekapMonitorClient({
       return {
         avgHadir: 0,
         medianHadir: 0,
+        q1Hadir: 0,
+        q3Hadir: 0,
         minHadir: 0,
         maxHadir: 0,
       };
     }
+
+    const getPercentile = (sorted: number[], p: number) => {
+      if (sorted.length === 1) return sorted[0];
+      const idx = (sorted.length - 1) * p;
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    };
+
     const sum = counts.reduce((acc, v) => acc + v, 0);
     const avgHadir = Math.round((sum / totalEvents) * 10) / 10;
-    const mid = Math.floor(totalEvents / 2);
-    const medianHadir =
-      totalEvents % 2 === 0
-        ? Math.round(((counts[mid - 1] + counts[mid]) / 2) * 10) / 10
-        : counts[mid];
+    const medianHadir = Math.round(getPercentile(counts, 0.5) * 10) / 10;
+    const q1Hadir = Math.round(getPercentile(counts, 0.25));
+    const q3Hadir = Math.round(getPercentile(counts, 0.75));
 
     return {
       avgHadir,
       medianHadir,
+      q1Hadir,
+      q3Hadir,
       minHadir: counts[0],
       maxHadir: counts[totalEvents - 1],
     };
@@ -596,30 +608,38 @@ export default function PublicRekapMonitorClient({
     };
   }, [rekapData, config.selectedUnits]);
 
-  // Matriks 12 Bulan Utuh (Jan - Des): Rata-rata Hadir per Acara tiap bulan
+  // Matriks 12 Bulan Utuh (Jan - Des): Median Hadir per Acara tiap bulan
   const fullYearMonths = useMemo(() => {
     const yearStr = config.startDate ? config.startDate.slice(0, 4) : String(new Date().getFullYear());
-    const map = new Map<string, { totalHadir: number; jumlahAcara: number }>();
+    const map = new Map<string, number[]>();
 
     for (const keg of baseKegiatanList) {
       const d = new Date(keg.tanggal);
       if (Number.isNaN(d.getTime())) continue;
       const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const prev = map.get(mKey) || { totalHadir: 0, jumlahAcara: 0 };
-      prev.totalHadir += keg.totalHadir;
-      prev.jumlahAcara += 1;
-      map.set(mKey, prev);
+      const arr = map.get(mKey) || [];
+      arr.push(keg.totalHadir);
+      map.set(mKey, arr);
     }
 
     return ALL_MONTH_SHORT.map((label, idx) => {
       const mKey = `${yearStr}-${String(idx + 1).padStart(2, "0")}`;
-      const found = map.get(mKey);
-      const jumlahAcara = found ? found.jumlahAcara : 0;
-      const totalHadir = found ? found.totalHadir : 0;
+      const counts = (map.get(mKey) || []).sort((a, b) => a - b);
+      const jumlahAcara = counts.length;
+      const totalHadir = counts.reduce((acc, v) => acc + v, 0);
       const avgHadir = jumlahAcara > 0 ? Math.round(totalHadir / jumlahAcara) : 0;
+      const mid = Math.floor(jumlahAcara / 2);
+      const medianHadir =
+        jumlahAcara === 0
+          ? 0
+          : jumlahAcara % 2 === 0
+          ? Math.round((counts[mid - 1] + counts[mid]) / 2)
+          : counts[mid];
+
       return {
         key: mKey,
         label,
+        medianHadir,
         avgHadir,
         totalHadir,
         jumlahAcara,
@@ -830,7 +850,7 @@ export default function PublicRekapMonitorClient({
       enriched = enriched.filter((k) => k.tidakHadir > 0);
     }
     if (kegiatanFilters.belowAverage) {
-      enriched = enriched.filter((k) => k.totalHadir < attendancePerEventStats.avgHadir);
+      enriched = enriched.filter((k) => k.totalHadir < attendancePerEventStats.medianHadir);
     }
     if (kegiatanFilters.adaLuarTitik) {
       enriched = enriched.filter((k) => k.luarTitik > 0);
@@ -862,7 +882,7 @@ export default function PublicRekapMonitorClient({
     return enriched;
   }, [
     baseKegiatanList,
-    attendancePerEventStats.avgHadir,
+    attendancePerEventStats.medianHadir,
     kegiatanSearch,
     kegiatanFilters,
     kegiatanSort,
@@ -1177,18 +1197,21 @@ export default function PublicRekapMonitorClient({
         <section className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-zinc-800">
           <div className="px-4 py-3 flex flex-col justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              Rata-rata Hadir / Acara
+              Umumnya Hadir / Acara
             </span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
-              <span className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50">
-                {attendancePerEventStats.avgHadir.toLocaleString("id-ID")}
+              <span
+                className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50"
+                title={`Median: ${attendancePerEventStats.medianHadir} org • Rata-rata: ${attendancePerEventStats.avgHadir} org`}
+              >
+                {attendancePerEventStats.medianHadir.toLocaleString("id-ID")}
                 <span className="text-xs font-bold text-slate-500 dark:text-zinc-400 ml-1">org</span>
               </span>
               <span
                 className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400"
-                title={`Kisaran hadir per acara: ${attendancePerEventStats.minHadir} s/d ${attendancePerEventStats.maxHadir} orang`}
+                title={`Rentang 50% kegiatan terbanyak (Q1–Q3): ${attendancePerEventStats.q1Hadir}–${attendancePerEventStats.q3Hadir} org • Min ${attendancePerEventStats.minHadir}, Maks ${attendancePerEventStats.maxHadir}`}
               >
-                Umum: {attendancePerEventStats.medianHadir.toLocaleString("id-ID")} org
+                Tipikal: {attendancePerEventStats.q1Hadir}–{attendancePerEventStats.q3Hadir} org
               </span>
             </div>
           </div>
@@ -1201,8 +1224,11 @@ export default function PublicRekapMonitorClient({
               <span className="text-2xl font-extrabold tabular-nums text-slate-950 dark:text-zinc-50">
                 {baseKegiatanList.length > 0 ? baseKegiatanList.length : grafis.kpi.totalAgenda}
               </span>
-              <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
-                Min {attendancePerEventStats.minHadir} • Maks {attendancePerEventStats.maxHadir}
+              <span
+                className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400"
+                title={`Kisaran ekstrem: Min ${attendancePerEventStats.minHadir} org • Maks ${attendancePerEventStats.maxHadir} org`}
+              >
+                Rata-rata: {attendancePerEventStats.avgHadir.toLocaleString("id-ID")} org
               </span>
             </div>
           </div>
@@ -1300,7 +1326,7 @@ export default function PublicRekapMonitorClient({
           <div className="lg:col-span-7 px-4 py-3 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5 border-b border-slate-200 dark:border-zinc-800 pb-1">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700 dark:text-zinc-300">
-                Rata-rata Hadir / Acara Bulanan (Org)
+                Median Hadir / Acara Bulanan (Org)
               </span>
               {grafis.topKegiatan[0] && (
                 <span
@@ -1317,7 +1343,7 @@ export default function PublicRekapMonitorClient({
                   key={m.key}
                   title={
                     m.jumlahAcara > 0
-                      ? `${m.label}: rata-rata ${m.avgHadir} org/acara (${m.totalHadir} hadir di ${m.jumlahAcara} acara)`
+                      ? `${m.label}: median ${m.medianHadir} org/acara (rata-rata ${m.avgHadir}, total ${m.totalHadir} hadir di ${m.jumlahAcara} acara)`
                       : `${m.label}: belum ada acara`
                   }
                   className={`text-center py-1 px-0.5 rounded border ${
@@ -1336,7 +1362,7 @@ export default function PublicRekapMonitorClient({
                         : "text-emerald-700 dark:text-emerald-400"
                     }`}
                   >
-                    {m.jumlahAcara > 0 ? m.avgHadir : "-"}
+                    {m.jumlahAcara > 0 ? m.medianHadir : "-"}
                   </span>
                 </div>
               ))}
@@ -2008,7 +2034,7 @@ export default function PublicRekapMonitorClient({
                           onChange={(e) => updateKegiatanFilter("belowAverage", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
                         />
-                        <span>Di Bawah Rata-rata (&lt; {attendancePerEventStats.avgHadir} org)</span>
+                        <span>Di Bawah Median (&lt; {attendancePerEventStats.medianHadir} org)</span>
                       </label>
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
