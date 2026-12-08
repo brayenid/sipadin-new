@@ -163,6 +163,51 @@ export default function AgendaList({
     }
   };
 
+  const handleToggleStatus = async (item: AgendaItem) => {
+    const nextStatus = item.status === "SELESAI" ? "BERLANGSUNG" : "SELESAI";
+    setFinishingId(item.id);
+    try {
+      await updateAgendaAbsensi(item.id, { status: nextStatus });
+      setData((prev) =>
+        prev.map((row) => (row.id === item.id ? { ...row, status: nextStatus } : row))
+      );
+      toast.success(
+        nextStatus === "SELESAI"
+          ? `"${item.namaKegiatan}" ditandai selesai.`
+          : `"${item.namaKegiatan}" diaktifkan kembali.`
+      );
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengubah status acara.";
+      toast.error(msg);
+    } finally {
+      setFinishingId(null);
+    }
+  };
+
+  const renderStatusButton = (item: AgendaItem) => {
+    const finished = item.status === "SELESAI";
+    return (
+      <button
+        type="button"
+        onClick={() => handleToggleStatus(item)}
+        disabled={finishingId === item.id}
+        title={finished ? "Klik untuk aktifkan kembali" : "Klik untuk tandai selesai"}
+        className="inline-flex rounded-full cursor-pointer transition-opacity hover:opacity-75 disabled:opacity-50 disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {finished ? (
+          <StatusBadge tone="success" icon={<CheckCheck />}>
+            Selesai
+          </StatusBadge>
+        ) : (
+          <StatusBadge tone="warning" icon={<Clock />}>
+            Aktif
+          </StatusBadge>
+        )}
+      </button>
+    );
+  };
+
   const handleQuickFinish = async (item: AgendaItem) => {
     setFinishingId(item.id);
     try {
@@ -593,15 +638,7 @@ export default function AgendaList({
                         </TableCell>
 
                         <TableCell className="text-center">
-                          {isFinished ? (
-                            <StatusBadge tone="success" icon={<CheckCheck />}>
-                              Selesai
-                            </StatusBadge>
-                          ) : (
-                            <StatusBadge tone="warning" icon={<Clock />}>
-                              Aktif
-                            </StatusBadge>
-                          )}
+                          {renderStatusButton(item)}
                         </TableCell>
 
                         <TableCell className="text-center">
@@ -672,15 +709,7 @@ export default function AgendaList({
                 return (
                   <div key={item.id} className="p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      {isFinished ? (
-                        <StatusBadge tone="success" icon={<CheckCheck />}>
-                          Selesai
-                        </StatusBadge>
-                      ) : (
-                        <StatusBadge tone="warning" icon={<Clock />}>
-                          Aktif
-                        </StatusBadge>
-                      )}
+                      {renderStatusButton(item)}
                       <span className="text-[11px] text-muted-foreground tabular-nums">
                         {formatWita(item.tanggal, "dd MMM yyyy")}
                       </span>
