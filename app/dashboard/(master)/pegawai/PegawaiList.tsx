@@ -257,9 +257,17 @@ export default function PegawaiList({
   };
 
   // --- Computed Dirty States ---
+  const originalDataMap = useMemo(() => {
+    const map = new Map<string, Pegawai>();
+    for (const item of data) {
+      map.set(item.id, item);
+    }
+    return map;
+  }, [data]);
+
   const isRowDirty = (row: Pegawai) => {
     if (row.id.startsWith("temp-")) return true;
-    const original = initialData.find((p) => p.id === row.id);
+    const original = originalDataMap.get(row.id);
     if (!original) return false;
     return (
       (original.nip || "") !== (row.nip || "") ||
@@ -275,7 +283,7 @@ export default function PegawaiList({
 
   const isFieldDirty = (row: Pegawai, field: keyof Pegawai) => {
     if (row.id.startsWith("temp-")) return true;
-    const original = initialData.find((p) => p.id === row.id);
+    const original = originalDataMap.get(row.id);
     if (!original) return false;
     if (field === "timInternal") {
       return Boolean(original.timInternal) !== Boolean(row.timInternal);
