@@ -3908,7 +3908,7 @@ export async function bulkCreateAgendaAbsensi(
       waktu: item.waktu?.trim() || "09:00",
       tempat: item.tempat.trim(),
       kategori: item.kategori?.trim() || "Rapat",
-      allowNonPeserta: item.allowNonPeserta ?? true,
+      allowNonPeserta: item.allowNonPeserta ?? false,
       requirePhoto: item.requirePhoto ?? false,
       requireLocation: item.requireLocation ?? false,
     });

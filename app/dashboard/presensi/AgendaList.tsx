@@ -30,6 +30,7 @@ import {
   Camera,
   Download,
   ChevronRight,
+  Copy,
 } from "lucide-react";
 import {
   PageHeader,
@@ -45,15 +46,18 @@ import {
 } from "@/components/shared";
 import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 import { formatWita } from "@/lib/date-utils";
-import { deleteAgendaAbsensi } from "@/app/actions/absensi";
+import { deleteAgendaAbsensi, updateAgendaAbsensi } from "@/app/actions/absensi";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 type AgendaItem = {
   id: string;
+  publicToken?: string | null;
   namaKegiatan: string;
   hari: string | null;
   tanggal: Date;
   waktu: string | null;
+  waktuBukaAbsen?: Date | string | null;
+  waktuTutupAbsen?: Date | string | null;
   tempat: string;
   deskripsi: string | null;
   targetPeserta: string | null;
@@ -114,6 +118,67 @@ export default function AgendaList({
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; nama: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [finishingId, setFinishingId] = useState<string | null>(null);
+
+  const handleCopyLinkMessage = async (item: AgendaItem) => {
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const token = item.publicToken || item.id;
+    const publicAbsenUrl = `${origin}/p/presensi/${token}`;
+
+    const hourMatch = (item.waktu || "").match(/(\d{1,2})/);
+    const hour = hourMatch ? parseInt(hourMatch[1], 10) : 9;
+    const salam =
+      hour < 11
+        ? "Selamat pagi"
+        : hour < 15
+        ? "Selamat siang"
+        : hour < 18
+        ? "Selamat sore"
+        : "Selamat malam";
+
+    let textToCopy = `${salam} Bapak/Ibu 🙏\n\nDengan hormat, kami sampaikan link Website Presensi Kehadiran untuk kegiatan:\n📌 *${item.namaKegiatan}*`;
+
+    if (item.tanggal) {
+      textToCopy += `\n📅 Hari, Tanggal: ${formatWita(item.tanggal, "EEEE, dd MMMM yyyy")}`;
+    }
+    if (item.waktu) {
+      textToCopy += `\n⏰ Waktu Pelaksanaan: ${item.waktu}`;
+    }
+    if (item.tempat) {
+      textToCopy += `\n📍 Tempat: ${item.tempat}`;
+    }
+    if (item.waktuBukaAbsen && item.waktuTutupAbsen) {
+      const jamBuka = formatWita(item.waktuBukaAbsen, "HH:mm");
+      const jamTutup = formatWita(item.waktuTutupAbsen, "HH:mm");
+      textToCopy += `\n⏳ Rentang Presensi: ${jamBuka} s/d ${jamTutup} WITA`;
+    }
+
+    textToCopy += `\n\n${publicAbsenUrl}\n\nAtas perhatian dan partisipasinya kami ucapkan terima kasih 🙏`;
+
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      toast.success("Tautan & pesan presensi berhasil disalin");
+    } catch {
+      toast.error("Gagal menyalin tautan ke clipboard");
+    }
+  };
+
+  const handleQuickFinish = async (item: AgendaItem) => {
+    setFinishingId(item.id);
+    try {
+      await updateAgendaAbsensi(item.id, { status: "SELESAI" });
+      setData((prev) =>
+        prev.map((row) => (row.id === item.id ? { ...row, status: "SELESAI" } : row))
+      );
+      toast.success(`"${item.namaKegiatan}" ditandai selesai.`);
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal menyelesaikan acara.";
+      toast.error(msg);
+    } finally {
+      setFinishingId(null);
+    }
+  };
 
   // Filter Waktu State
   const [startDateInput, setStartDateInput] = useState(customStartDate);
@@ -567,6 +632,21 @@ export default function AgendaList({
                                 onClick: () => router.push(`/dashboard/presensi/${item.id}`),
                               },
                               {
+                                label: "Salin Tautan",
+                                icon: <Copy />,
+                                onClick: () => handleCopyLinkMessage(item),
+                              },
+                              ...(!isFinished
+                                ? [
+                                    {
+                                      label: "Selesaikan Acara",
+                                      icon: <CheckCheck />,
+                                      disabled: finishingId === item.id,
+                                      onClick: () => handleQuickFinish(item),
+                                    },
+                                  ]
+                                : []),
+                              {
                                 label: "Hapus",
                                 icon: <Trash2 />,
                                 variant: "destructive",
@@ -635,6 +715,21 @@ export default function AgendaList({
                             icon: <Eye />,
                             onClick: () => router.push(`/dashboard/presensi/${item.id}`),
                           },
+                          {
+                            label: "Salin Tautan",
+                            icon: <Copy />,
+                            onClick: () => handleCopyLinkMessage(item),
+                          },
+                          ...(!isFinished
+                            ? [
+                                {
+                                  label: "Selesaikan Acara",
+                                  icon: <CheckCheck />,
+                                  disabled: finishingId === item.id,
+                                  onClick: () => handleQuickFinish(item),
+                                },
+                              ]
+                            : []),
                           {
                             label: "Hapus",
                             icon: <Trash2 />,

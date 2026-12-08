@@ -63,7 +63,7 @@ function createEmptyRow(defaultDate: string): BulkAgendaRow {
     tempat: "",
     kategori: "Rapat",
     pejabatHadir: "",
-    allowNonPeserta: true,
+    allowNonPeserta: false,
     requirePhoto: false,
     requireLocation: false,
   };
@@ -259,7 +259,7 @@ export default function BulkAgendaGrid() {
             tempat: item.tempat,
             kategori: item.kategori,
             pejabatHadir: item.pejabatHadir,
-            allowNonPeserta: true,
+            allowNonPeserta: false,
             requirePhoto: false,
             requireLocation: false,
           });
@@ -316,7 +316,7 @@ export default function BulkAgendaGrid() {
         tempat: cols[3] || "",
         kategori: KATEGORI_OPTIONS.some((o) => o.value === cols[4]) ? cols[4] : "Rapat",
         pejabatHadir: cols[5] || "",
-        allowNonPeserta: true,
+        allowNonPeserta: false,
         requirePhoto: false,
         requireLocation: false,
       };
