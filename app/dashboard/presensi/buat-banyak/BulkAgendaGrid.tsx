@@ -234,20 +234,30 @@ export default function BulkAgendaGrid() {
     setExtracting(true);
     try {
       const allExtracted: BulkAgendaRow[] = [];
+      const failedIds: string[] = [];
+      const failedMessages: string[] = [];
 
       for (let i = 0; i < queuedImages.length; i++) {
-        const { file } = queuedImages[i];
+        const { id: imageId, file } = queuedImages[i];
+        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
         setExtractProgress(
           queuedImages.length > 1
             ? `Mengekstrak ${i + 1}/${queuedImages.length}...`
             : "Mengekstrak tabel..."
         );
         const base64 = await fileToBase64(file);
-        const extracted = await extractAgendasFromImage(
-          base64,
-          file.type || "image/jpeg",
-          new Date().getFullYear()
-        );
+        let extracted: Awaited<ReturnType<typeof extractAgendasFromImage>> = [];
+        try {
+          extracted = await extractAgendasFromImage(
+            base64,
+            file.type || "image/jpeg",
+            new Date().getFullYear()
+          );
+        } catch (err: unknown) {
+          failedIds.push(imageId);
+          failedMessages.push(err instanceof Error ? err.message : "Gagal mengekstrak gambar.");
+          continue;
+        }
 
         extracted.forEach((item) => {
           allExtracted.push({
@@ -267,7 +277,7 @@ export default function BulkAgendaGrid() {
       }
 
       if (allExtracted.length === 0) {
-        toast.error("Tidak ada kegiatan yang berhasil diekstrak dari gambar.");
+        toast.error(failedMessages[0] || "Tidak ada kegiatan yang berhasil diekstrak dari gambar.");
         return;
       }
 
@@ -281,8 +291,20 @@ export default function BulkAgendaGrid() {
         `${allExtracted.length} kegiatan diekstrak (${autoCheckedCount} dihadiri Bupati/Wabup/Sekda otomatis dicentang).`,
         { duration: 5000 }
       );
-      clearQueuedImages();
-      setAiModalOpen(false);
+      if (failedIds.length > 0) {
+        // Pertahankan hanya gambar yang gagal agar bisa diulang tanpa upload ulang
+        setQueuedImages((prev) => {
+          prev.filter((i) => !failedIds.includes(i.id)).forEach((i) => URL.revokeObjectURL(i.previewUrl));
+          return prev.filter((i) => failedIds.includes(i.id));
+        });
+        toast.warning(
+          `${failedIds.length} gambar gagal diproses (${failedMessages[0]}). Klik Ekstrak lagi untuk mengulang.`,
+          { duration: 7000 }
+        );
+      } else {
+        clearQueuedImages();
+        setAiModalOpen(false);
+      }
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Gagal mengekstrak gambar.";
       toast.error(msg);
