@@ -3884,6 +3884,7 @@ export async function bulkCreateAgendaAbsensi(
     waktu?: string;
     tempat: string;
     kategori?: string;
+    pejabatHadir?: string;
     allowNonPeserta?: boolean;
     requirePhoto?: boolean;
     requireLocation?: boolean;
@@ -3902,12 +3903,14 @@ export async function bulkCreateAgendaAbsensi(
 
   const createdIds: string[] = [];
   for (const item of validItems) {
+    const pejabat = item.pejabatHadir?.trim();
     const res = await createAgendaAbsensi({
       namaKegiatan: item.namaKegiatan.trim(),
       tanggal: item.tanggal.trim(),
       waktu: item.waktu?.trim() || "09:00",
       tempat: item.tempat.trim(),
       kategori: item.kategori?.trim() || "Rapat",
+      deskripsi: pejabat ? `Pejabat yang hadir: ${pejabat}` : undefined,
       allowNonPeserta: item.allowNonPeserta ?? false,
       requirePhoto: item.requirePhoto ?? false,
       requireLocation: item.requireLocation ?? false,

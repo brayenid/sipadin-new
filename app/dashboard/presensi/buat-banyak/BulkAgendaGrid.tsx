@@ -106,6 +106,7 @@ export default function BulkAgendaGrid() {
   const [saving, setSaving] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractProgress, setExtractProgress] = useState<string>("");
+  const abortExtractRef = useRef(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [queuedImages, setQueuedImages] = useState<{ id: string; file: File; previewUrl: string }[]>([]);
 
@@ -227,10 +228,18 @@ export default function BulkAgendaGrid() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  const handleAbortExtract = () => {
+    abortExtractRef.current = true;
+    setExtracting(false);
+    setExtractProgress("");
+    toast.info("Ekstraksi dibatalkan.");
+  };
+
   // Proses ekstraksi AI untuk semua gambar di antrean modal
   const handleRunAiExtract = async () => {
     if (queuedImages.length === 0) return;
 
+    abortExtractRef.current = false;
     setExtracting(true);
     try {
       const allExtracted: BulkAgendaRow[] = [];
@@ -238,14 +247,17 @@ export default function BulkAgendaGrid() {
       const failedMessages: string[] = [];
 
       for (let i = 0; i < queuedImages.length; i++) {
+        if (abortExtractRef.current) return;
         const { id: imageId, file } = queuedImages[i];
         if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (abortExtractRef.current) return;
         setExtractProgress(
           queuedImages.length > 1
-            ? `Mengekstrak dengan Gemini (${i + 1}/${queuedImages.length})...`
-            : "Mengekstrak tabel dengan Gemini Vision..."
+            ? `Mengekstrak ${i + 1}/${queuedImages.length}...`
+            : "Mengekstrak..."
         );
         const base64 = await fileToBase64(file);
+        if (abortExtractRef.current) return;
         let extracted: Awaited<ReturnType<typeof extractAgendasFromImage>> = [];
         try {
           extracted = await extractAgendasFromImage(
@@ -254,10 +266,12 @@ export default function BulkAgendaGrid() {
             new Date().getFullYear()
           );
         } catch (err: unknown) {
+          if (abortExtractRef.current) return;
           failedIds.push(imageId);
           failedMessages.push(err instanceof Error ? err.message : "Gagal mengekstrak gambar.");
           continue;
         }
+        if (abortExtractRef.current) return;
 
         extracted.forEach((item) => {
           allExtracted.push({
@@ -639,7 +653,10 @@ export default function BulkAgendaGrid() {
       <BaseModal
         open={aiModalOpen}
         onOpenChange={(open) => {
-          if (!extracting) setAiModalOpen(open);
+          if (!open && extracting) {
+            handleAbortExtract();
+          }
+          setAiModalOpen(open);
         }}
         title="Ekstrak Jadwal dari Gambar"
         description="Tempel (Ctrl+V) screenshot dari clipboard atau pilih file gambar tabel jadwal."
@@ -649,11 +666,16 @@ export default function BulkAgendaGrid() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setAiModalOpen(false)}
-              disabled={extracting}
+              onClick={() => {
+                if (extracting) {
+                  handleAbortExtract();
+                } else {
+                  setAiModalOpen(false);
+                }
+              }}
               className="shadow-none"
             >
-              Batal
+              {extracting ? "Batalkan" : "Batal"}
             </Button>
             <Button
               type="button"
@@ -666,9 +688,7 @@ export default function BulkAgendaGrid() {
               ) : (
                 <Sparkles className="w-4 h-4" />
               )}
-              {extracting
-                ? extractProgress || "Mengekstrak..."
-                : `Ekstrak (${queuedImages.length})`}
+              {extracting ? "Ekstrak..." : `Ekstrak (${queuedImages.length})`}
             </Button>
           </>
         }
