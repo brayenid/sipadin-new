@@ -1348,6 +1348,72 @@ export default function PublicRekapMonitorClient({
         </header>
 
         <div className="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
+        {/* 1.5 RINGKASAN NARASI EKSEKUTIF */}
+        {(() => {
+          const totalKegiatan =
+            baseKegiatanList.length > 0 ? baseKegiatanList.length : grafis.kpi.totalAgenda;
+          const totalKehadiran = grafis.status.hadir + grafis.status.mewakili;
+          const topEselons = [...grafis.eselon]
+            .filter((e) => e.hadirTotal > 0)
+            .sort((a, b) => b.hadirTotal - a.hadirTotal)
+            .slice(0, 2);
+
+          return (
+            <section className="surface-card rounded-xl px-4 py-3 border-l-4 border-l-slate-900 dark:border-l-zinc-200">
+              <div className="flex flex-col gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                  Ringkasan Eksekutif
+                </span>
+                {totalKegiatan === 0 ? (
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-zinc-300">
+                    Belum ada kegiatan presensi yang tercatat pada periode dan filter yang dipilih.
+                  </p>
+                ) : (
+                  <p className="text-xs sm:text-[13px] leading-relaxed text-slate-700 dark:text-zinc-300">
+                    Sepanjang periode ini tercatat{" "}
+                    <strong className="font-bold text-slate-950 dark:text-zinc-50 tabular-nums">
+                      {totalKegiatan.toLocaleString("id-ID")} kegiatan
+                    </strong>{" "}
+                    dengan total{" "}
+                    <strong className="font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {totalKehadiran.toLocaleString("id-ID")} kehadiran
+                    </strong>{" "}
+                    ({grafis.status.hadir.toLocaleString("id-ID")} hadir langsung,{" "}
+                    {grafis.status.mewakili.toLocaleString("id-ID")} diwakilkan) dari{" "}
+                    <strong className="font-bold text-slate-950 dark:text-zinc-50 tabular-nums">
+                      {opdAttendanceStats.opdAktifCount.toLocaleString("id-ID")} unit aktif
+                    </strong>{" "}
+                    dan tipikal{" "}
+                    <strong className="font-bold text-slate-950 dark:text-zinc-50 tabular-nums">
+                      {attendancePerEventStats.medianHadir.toLocaleString("id-ID")} orang per acara
+                    </strong>
+                    .{" "}
+                    {topEselons.length > 0 && (
+                      <>
+                        Sebagian besar kehadiran berasal dari{" "}
+                        {topEselons.map((es, idx) => (
+                          <span key={es.label}>
+                            {idx > 0 ? " dan " : ""}
+                            <strong className="font-bold text-slate-950 dark:text-zinc-50 tabular-nums">
+                              {es.label} ({es.hadirTotal.toLocaleString("id-ID")})
+                            </strong>
+                          </span>
+                        ))}
+                        , dengan{" "}
+                      </>
+                    )}
+                    {topEselons.length === 0 && "Tercatat "}
+                    <strong className="font-bold text-amber-700 dark:text-amber-400 tabular-nums">
+                      {grafis.kpi.hadirLuarRadius.toLocaleString("id-ID")} presensi
+                    </strong>{" "}
+                    tercatat di luar titik lokasi.
+                  </p>
+                )}
+              </div>
+            </section>
+          );
+        })()}
+
         {/* 2. METRIC LEDGER STRIP (5 METRIK UTAMA — TANPA ALPA / TANPA KETERANGAN) */}
         <section className="surface-card shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-zinc-800">
           <div className="px-4 py-3 flex flex-col justify-between">
