@@ -64,6 +64,7 @@ export default function PegawaiList({
   const [searchQuery, setSearchQuery] = useState(searchParams.get("search") || "");
   const [deleteIds, setDeleteIds] = useState<string[]>([]);
   const [bulkLoading, setBulkLoading] = useState(false);
+  const [focusedRowId, setFocusedRowId] = useState<string | null>(null);
 
   // Column Filters State (Excel-Like)
   const [columnFilters, setColumnFilters] = useState<Record<string, string[] | null>>({
@@ -233,6 +234,7 @@ export default function PegawaiList({
     }
 
     return bulkData.filter((row) => {
+      if (row.id === focusedRowId) return true;
       if (pangkatSet && !pangkatSet.has(row.pangkat || "(Kosong)")) return false;
       if (golonganSet && !golonganSet.has(row.golongan || "(Kosong)")) return false;
       if (jabatanSet && !jabatanSet.has(row.jabatan || "(Kosong)")) return false;
@@ -240,7 +242,7 @@ export default function PegawaiList({
       if (eselonSet && !eselonSet.has(row.eselon || "Non Eselon")) return false;
       return true;
     });
-  }, [bulkData, columnFilters]);
+  }, [bulkData, columnFilters, focusedRowId]);
 
   const activeFiltersCount = useMemo(() => {
     return Object.values(columnFilters).filter((f) => f !== null).length;
@@ -536,6 +538,12 @@ export default function PegawaiList({
                   return (
                     <TableRow
                       key={row.id}
+                      onFocusCapture={() => setFocusedRowId(row.id)}
+                      onBlurCapture={(e) => {
+                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                          setFocusedRowId((prev) => (prev === row.id ? null : prev));
+                        }
+                      }}
                       className={rowIsNew ? "bg-emerald-50/40" : isRowDirty(row) ? "bg-amber-50/30" : ""}
                     >
                       <TableCell className="p-2">
