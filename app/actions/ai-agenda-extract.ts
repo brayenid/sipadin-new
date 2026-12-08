@@ -112,10 +112,10 @@ async function fetchWithRetry(url: string, init: RequestInit, maxRetries = 2) {
 }
 
 async function callGeminiVision(base64Data: string, mimeType: string, prompt: string) {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) throw new Error("GEMINI_API_KEY tidak tersedia");
+  const apiKey = process.env.GEMINI_API_KEY?.trim().replace(/^["']|["']$/g, "");
+  if (!apiKey) throw new Error("GEMINI_API_KEY belum dikonfigurasi di file .env.");
 
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-flash-latest"];
   let lastErr: unknown = null;
 
   for (const model of models) {
@@ -316,21 +316,11 @@ export async function extractAgendasFromImage(
   let parsed: { items?: any[] } | null = null;
 
   try {
-    if (process.env.GEMINI_API_KEY) {
-      try {
-        parsed = await callGeminiVision(base64Data, mimeType, prompt);
-      } catch (err) {
-        if (!process.env.GROQ_API_KEY) throw err;
-      }
-    }
-
-    if (!parsed && process.env.GROQ_API_KEY) {
-      parsed = await callGroqVision(base64Data, mimeType, prompt);
-    }
+    parsed = await callGeminiVision(base64Data, mimeType, prompt);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (/\b429\b|quota|rate limit|RESOURCE_EXHAUSTED/i.test(msg)) {
-      throw new Error("Batas penggunaan AI sedang penuh (429). Tunggu sekitar 1 menit lalu coba lagi.");
+      throw new Error("Batas penggunaan Gemini AI sedang penuh (429). Tunggu sekitar 1 menit lalu coba lagi.");
     }
     throw err;
   }
