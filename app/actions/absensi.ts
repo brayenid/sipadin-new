@@ -2497,6 +2497,7 @@ export async function getRekapKehadiranOpd(params?: {
           pegawai: {
             select: {
               eselon: true,
+              instansi: true,
             },
           },
           nama: true,
@@ -2723,7 +2724,14 @@ export async function processAgendasToRekap(
     }
   > = {};
 
-  for (const ag of agendas) {
+  for (const rawAg of agendas) {
+    const ag = {
+      ...rawAg,
+      peserta: rawAg.peserta.map((p) => {
+        const masterInstansi = (p as any).pegawai?.instansi?.trim();
+        return masterInstansi ? { ...p, instansi: masterInstansi } : p;
+      }),
+    };
     // 1. Tentukan Titik Acuan & Radius Toleransi Agenda ini
     const hasVenue = typeof ag.targetLatitude === "number" && typeof ag.targetLongitude === "number";
     let centerLat: number | null = hasVenue ? ag.targetLatitude : null;
@@ -3828,6 +3836,7 @@ export async function getPublicRekapMonitorData(token: string) {
           pegawai: {
             select: {
               eselon: true,
+              instansi: true,
             },
           },
           nama: true,
