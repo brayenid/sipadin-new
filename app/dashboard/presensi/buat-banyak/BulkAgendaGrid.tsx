@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { SectionCard, CompactSelect, DropdownButton, BaseModal } from "@/components/shared";
 import { bulkCreateAgendaAbsensi } from "@/app/actions/absensi";
-import { extractAgendasFromImage } from "@/app/actions/ai-agenda-extract";
+import { extractAgendasFromOcrText } from "@/app/actions/ai-agenda-extract";
 
 type BulkAgendaRow = {
   id: string;
@@ -237,43 +237,53 @@ export default function BulkAgendaGrid() {
       const failedIds: string[] = [];
       const failedMessages: string[] = [];
 
-      for (let i = 0; i < queuedImages.length; i++) {
-        const { id: imageId, file } = queuedImages[i];
-        if (i > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
-        setExtractProgress(
-          queuedImages.length > 1
-            ? `Mengekstrak ${i + 1}/${queuedImages.length}...`
-            : "Mengekstrak tabel..."
-        );
-        const base64 = await fileToBase64(file);
-        let extracted: Awaited<ReturnType<typeof extractAgendasFromImage>> = [];
-        try {
-          extracted = await extractAgendasFromImage(
-            base64,
-            file.type || "image/jpeg",
-            new Date().getFullYear()
-          );
-        } catch (err: unknown) {
-          failedIds.push(imageId);
-          failedMessages.push(err instanceof Error ? err.message : "Gagal mengekstrak gambar.");
-          continue;
-        }
+      const { createWorker } = await import("tesseract.js");
+      const worker = await createWorker("ind+eng");
 
-        extracted.forEach((item) => {
-          allExtracted.push({
-            id: `ai-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            selected: item.selected,
-            namaKegiatan: item.namaKegiatan,
-            tanggal: item.tanggal,
-            waktu: item.waktu,
-            tempat: item.tempat,
-            kategori: item.kategori,
-            pejabatHadir: item.pejabatHadir,
-            allowNonPeserta: false,
-            requirePhoto: false,
-            requireLocation: false,
+      try {
+        for (let i = 0; i < queuedImages.length; i++) {
+          const { id: imageId, file } = queuedImages[i];
+          setExtractProgress(
+            queuedImages.length > 1
+              ? `Membaca teks gambar ${i + 1}/${queuedImages.length}...`
+              : "Membaca teks gambar (OCR)..."
+          );
+          let extracted: Awaited<ReturnType<typeof extractAgendasFromOcrText>> = [];
+          try {
+            const { data } = await worker.recognize(file);
+            setExtractProgress(
+              queuedImages.length > 1
+                ? `Mengekstrak dengan DeepSeek (${i + 1}/${queuedImages.length})...`
+                : "Mengekstrak dengan DeepSeek..."
+            );
+            extracted = await extractAgendasFromOcrText(
+              data.text || "",
+              new Date().getFullYear()
+            );
+          } catch (err: unknown) {
+            failedIds.push(imageId);
+            failedMessages.push(err instanceof Error ? err.message : "Gagal mengekstrak gambar.");
+            continue;
+          }
+
+          extracted.forEach((item) => {
+            allExtracted.push({
+              id: `ai-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              selected: item.selected,
+              namaKegiatan: item.namaKegiatan,
+              tanggal: item.tanggal,
+              waktu: item.waktu,
+              tempat: item.tempat,
+              kategori: item.kategori,
+              pejabatHadir: item.pejabatHadir,
+              allowNonPeserta: false,
+              requirePhoto: false,
+              requireLocation: false,
+            });
           });
-        });
+        }
+      } finally {
+        await worker.terminate();
       }
 
       if (allExtracted.length === 0) {

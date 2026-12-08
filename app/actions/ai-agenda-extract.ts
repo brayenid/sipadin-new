@@ -216,6 +216,90 @@ async function callGroqVision(base64Data: string, mimeType: string, prompt: stri
   throw lastErr || new Error("Gagal menghubungi Groq Vision");
 }
 
+async function callDeepSeekText(ocrText: string, defaultYear: number) {
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  if (!apiKey) throw new Error("DEEPSEEK_API_KEY belum dikonfigurasi di file .env.");
+
+  const prompt = `${buildPrompt(defaultYear)}
+
+Berikut hasil OCR teks dari gambar tabel jadwal kegiatan:
+---
+${ocrText}
+---`;
+
+  const res = await fetchWithRetry("https://api.deepseek.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: "deepseek-chat",
+      messages: [
+        {
+          role: "system",
+          content:
+            "Anda adalah asisten ekstraksi data tabel Lembar Disposisi Pemerintah Daerah. Selalu kembalikan JSON valid sesuai skema.",
+        },
+        { role: "user", content: prompt },
+      ],
+      response_format: { type: "json_object" },
+      temperature: 0.1,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`DeepSeek error ${res.status}: ${errText}`);
+  }
+
+  const json = await res.json();
+  const text = json.choices?.[0]?.message?.content;
+  if (!text) throw new Error("Respons kosong dari DeepSeek");
+  return parseJsonSafe(text);
+}
+
+export async function extractAgendasFromOcrText(
+  ocrText: string,
+  defaultYear = new Date().getFullYear()
+): Promise<ExtractedAgendaItem[]> {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  if (!ocrText.trim()) {
+    throw new Error("Teks pada gambar tidak terbaca. Pastikan gambar jelas dan tidak buram.");
+  }
+
+  const parsed = await callDeepSeekText(ocrText, defaultYear);
+  if (!parsed || !Array.isArray(parsed.items)) {
+    throw new Error("DeepSeek tidak menemukan daftar kegiatan pada gambar tersebut.");
+  }
+
+  const today = new Date().toISOString().split("T")[0];
+
+  return parsed.items
+    .filter((item: any) => item && typeof item.namaKegiatan === "string" && item.namaKegiatan.trim())
+    .map((item: any) => {
+      const namaKegiatan = String(item.namaKegiatan || "").trim();
+      const rawDate = String(item.tanggal || "").trim();
+      const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : today;
+      const waktu = normalizeTime(String(item.waktu || "09:00"));
+      const tempat = String(item.tempat || "").trim();
+      const kategori = normalizeKategori(String(item.kategori || ""), namaKegiatan);
+      const pejabatHadir = String(item.pejabatHadir || "").trim();
+
+      return {
+        namaKegiatan,
+        tanggal,
+        waktu,
+        tempat,
+        kategori,
+        pejabatHadir,
+        selected: isPimpinanUtama(pejabatHadir),
+      };
+    });
+}
+
 export async function extractAgendasFromImage(
   base64Data: string,
   mimeType: string,
