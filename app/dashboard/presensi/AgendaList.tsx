@@ -821,6 +821,27 @@ export default function AgendaList({
           children: (close) => (
             <>
               <Link
+                href="/dashboard/presensi/buat-banyak"
+                onClick={close}
+                className="flex items-center justify-between p-3 rounded-xl hover:bg-muted/60 transition-colors group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="size-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <Plus className="size-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-foreground group-hover:text-primary">
+                      Buat Banyak (Excel / AI)
+                    </p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Input banyak agenda sekaligus atau ekstrak dari screenshot
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="size-4 text-muted-foreground group-hover:text-primary" />
+              </Link>
+
+              <Link
                 href="/dashboard/presensi/rekap"
                 onClick={close}
                 className="flex items-center justify-between p-3 rounded-xl hover:bg-muted/60 transition-colors group"
