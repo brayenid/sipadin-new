@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Copy, Eye, EyeOff, Loader2, Trash2 } from "lucide-react";
+import { CheckCircle2, Clock, Copy, Eye, EyeOff, Loader2, Trash2 } from "lucide-react";
 import { ActionMenu, type DropdownActionItem } from "@/components/shared";
 import {
   AlertDialog,
@@ -16,26 +17,51 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import SpjDuplicateModal, { type SpjDuplicateTarget } from "./SpjDuplicateModal";
-import { deleteSpjTransaction } from "@/app/actions/spj";
+import { deleteSpjTransaction, toggleSpjTerbayar } from "@/app/actions/spj";
 import { setSpjHidden } from "@/app/actions/spj-visibility";
 
 interface SpjRowActionsProps {
   spj: SpjDuplicateTarget;
   isSuperAdmin?: boolean;
   initialHidden?: boolean;
+  initialTerbayar?: boolean;
 }
 
 export default function SpjRowActions({
   spj,
   isSuperAdmin = false,
   initialHidden = false,
+  initialTerbayar = false,
 }: SpjRowActionsProps) {
   const router = useRouter();
   const [duplicateOpen, setDuplicateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [hidden, setHidden] = useState(initialHidden);
+  const [terbayar, setTerbayar] = useState(initialTerbayar);
   const [pendingVisibility, startVisibility] = useTransition();
+  const [pendingTerbayar, startTerbayar] = useTransition();
+
+  useEffect(() => {
+    setTerbayar(initialTerbayar);
+  }, [initialTerbayar]);
+
+  const handleToggleTerbayar = () => {
+    const next = !terbayar;
+    setTerbayar(next);
+    startTerbayar(async () => {
+      try {
+        await toggleSpjTerbayar(spj.id, next);
+        toast.success(
+          next ? "Status SPJ diubah menjadi Terbayar." : "Status SPJ diubah menjadi Belum Terbayar."
+        );
+        router.refresh();
+      } catch (err: any) {
+        setTerbayar(!next);
+        toast.error(err?.message || "Gagal mengubah status pembayaran.");
+      }
+    });
+  };
 
   const handleToggleVisibility = () => {
     const next = !hidden;
@@ -71,9 +97,10 @@ export default function SpjRowActions({
 
   const items: DropdownActionItem[] = [
     {
-      label: "Detail",
-      icon: <Eye />,
-      onClick: () => router.push(`/dashboard/spj/${spj.id}`),
+      label: terbayar ? "Tandai Belum Terbayar" : "Tandai Terbayar",
+      icon: terbayar ? <Clock /> : <CheckCircle2 />,
+      disabled: pendingTerbayar,
+      onClick: handleToggleTerbayar,
     },
     {
       label: "Duplikat",
@@ -101,7 +128,17 @@ export default function SpjRowActions({
 
   return (
     <>
-      <ActionMenu items={items} label="Aksi SPJ" />
+      <div className="inline-flex items-center justify-end gap-1 shrink-0">
+        <Link
+          href={`/dashboard/spj/${spj.id}`}
+          aria-label="Detail SPJ"
+          title="Detail SPJ"
+          className="inline-flex items-center justify-center h-7 w-7 rounded-md border border-input bg-background hover:bg-accent hover:text-accent-foreground transition-colors shrink-0"
+        >
+          <Eye className="size-3.5" />
+        </Link>
+        <ActionMenu items={items} label="Aksi SPJ" />
+      </div>
 
       {duplicateOpen && (
         <SpjDuplicateModal

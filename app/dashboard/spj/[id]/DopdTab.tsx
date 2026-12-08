@@ -708,7 +708,7 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
                       </div>
 
                       {/* Desktop Actions */}
-                      <div className="hidden sm:flex justify-end opacity-0 group-hover:opacity-100 transition-opacity gap-1 w-16 flex-shrink-0">
+                      <div className="hidden sm:flex justify-end gap-1 w-16 flex-shrink-0">
                         <Button variant="ghost" size="icon" onClick={() => {
                           setEditingItem(item.id);
                           setNewItem({

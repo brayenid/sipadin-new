@@ -122,9 +122,17 @@ export default async function SpjDetailPage(props: { params: Promise<{ id: strin
           </Badge>
         }
         description={
-          spj.perihal
-            ? `${spj.perihal} • ${formatWita(spj.tanggalSpj, "dd MMM yyyy")}`
-            : formatWita(spj.tanggalSpj, "dd MMMM yyyy")
+          spj.perihal ? (
+            <>
+              {spj.perihal}
+              <br />
+              <span className="text-xs text-slate-500">
+                {formatWita(spj.tanggalSpj, "dd MMM yyyy")}
+              </span>
+            </>
+          ) : (
+            formatWita(spj.tanggalSpj, "dd MMMM yyyy")
+          )
         }
         actions={
           <div className="surface-card px-3.5 py-2 rounded-xl flex items-center justify-between sm:block sm:text-right w-full sm:w-auto">

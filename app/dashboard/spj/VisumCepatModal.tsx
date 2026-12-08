@@ -120,48 +120,48 @@ export default function VisumCepatModal({
         size="full"
         noPadding
         disableMobileDrawer
-        bodyClassName="flex flex-col lg:flex-row min-h-0 overflow-hidden bg-muted/30"
+        bodyClassName="flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden bg-muted/30"
       >
         {/* Panel Kiri: Konfigurasi Cetak */}
-        <div className="w-full lg:w-[340px] bg-card border-b lg:border-b-0 lg:border-r border-border/60 flex flex-col p-4 space-y-4 overflow-y-auto shrink-0">
-          {/* Lokasi Berangkat */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-              <MapPin className="size-3.5 text-muted-foreground" />
-              Tempat Berangkat (Kedudukan)
-            </Label>
-            <Input
-              value={tempatBerangkat}
-              onChange={(e) => setTempatBerangkat(e.target.value)}
-              placeholder="Contoh: Sendawar"
-            />
-          </div>
-
-          {/* Lokasi Tujuan */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <MapPin className="size-3.5 text-primary" />
-                Tujuan Perjalanan (Opsional)
+        <div className="w-full lg:w-[340px] bg-card border-b lg:border-b-0 lg:border-r border-border/60 flex flex-col p-3 lg:p-4 space-y-2.5 lg:space-y-4 lg:overflow-y-auto shrink-0">
+          {/* Lokasi Berangkat & Tujuan */}
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5 lg:gap-4">
+            <div className="space-y-1">
+              <Label className="text-[11px] lg:text-xs font-medium text-foreground flex items-center gap-1">
+                <MapPin className="size-3 text-muted-foreground shrink-0" />
+                <span className="truncate">Berangkat</span>
               </Label>
-              <span className="text-[10px] text-muted-foreground">Opsional</span>
+              <Input
+                value={tempatBerangkat}
+                onChange={(e) => setTempatBerangkat(e.target.value)}
+                placeholder="Sendawar"
+                className="h-8 lg:h-9 text-xs lg:text-sm"
+              />
             </div>
-            <Input
-              value={tempatTujuan}
-              onChange={(e) => setTempatTujuan(e.target.value)}
-              placeholder="Contoh: Samarinda (Kosong = titik-titik)"
-            />
-            <p className="text-[11px] text-muted-foreground leading-snug">
-              {tempatTujuan.trim()
-                ? "Tujuan akan tercetak di lembar visum."
-                : "Dikosongkan: mencetak titik-titik untuk ditulis manual."}
-            </p>
+
+            <div className="space-y-1">
+              <Label className="text-[11px] lg:text-xs font-medium text-foreground flex items-center gap-1">
+                <MapPin className="size-3 text-primary shrink-0" />
+                <span className="truncate">Tujuan (Opsional)</span>
+              </Label>
+              <Input
+                value={tempatTujuan}
+                onChange={(e) => setTempatTujuan(e.target.value)}
+                placeholder="Kosong = titik-titik"
+                className="h-8 lg:h-9 text-xs lg:text-sm"
+              />
+              <p className="hidden lg:block text-[11px] text-muted-foreground leading-snug">
+                {tempatTujuan.trim()
+                  ? "Tujuan akan tercetak di lembar visum."
+                  : "Dikosongkan: mencetak titik-titik untuk ditulis manual."}
+              </p>
+            </div>
           </div>
 
           {/* Pejabat Penandatangan */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-              <UserCheck className="size-3.5 text-emerald-600" />
+          <div className="space-y-1">
+            <Label className="text-[11px] lg:text-xs font-medium text-foreground flex items-center gap-1">
+              <UserCheck className="size-3 text-emerald-600 shrink-0" />
               Pejabat Penandatangan
             </Label>
             <Combobox
@@ -172,7 +172,7 @@ export default function VisumCepatModal({
               emptyText="Pegawai internal tidak ditemukan."
             />
             {selectedPegawai && (
-              <div className="p-2.5 rounded-lg bg-muted/40 border border-border/50 text-[11px] space-y-0.5">
+              <div className="hidden lg:block p-2.5 rounded-lg bg-muted/40 border border-border/50 text-[11px] space-y-0.5">
                 <div className="font-semibold text-foreground">{selectedPegawai.nama}</div>
                 <div className="text-muted-foreground tabular-nums">NIP: {selectedPegawai.nip || "-"}</div>
                 <div className="text-muted-foreground text-[10px]">{selectedPegawai.jabatan || "-"}</div>
@@ -181,9 +181,9 @@ export default function VisumCepatModal({
           </div>
 
           {/* Jumlah Kolom Kotak Visum */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-medium text-foreground flex items-center gap-1.5">
-              <LayoutGrid className="size-3.5 text-muted-foreground" />
+          <div className="flex items-center justify-between lg:flex-col lg:items-start gap-2">
+            <Label className="text-[11px] lg:text-xs font-medium text-foreground flex items-center gap-1">
+              <LayoutGrid className="size-3 text-muted-foreground shrink-0" />
               Jumlah Kotak Visum
             </Label>
             <div className="flex items-center gap-2">
@@ -193,23 +193,23 @@ export default function VisumCepatModal({
                 max={6}
                 value={stageCount}
                 onChange={(e) => setStageCount(Math.min(6, Math.max(1, Number(e.target.value) || 1)))}
-                className="w-20 text-center tabular-nums"
+                className="w-16 lg:w-20 h-8 lg:h-9 text-xs lg:text-sm text-center tabular-nums"
               />
-              <span className="text-xs text-muted-foreground">kotak (Bawaan: 3)</span>
+              <span className="text-[11px] lg:text-xs text-muted-foreground">kotak (Bawaan: 3)</span>
             </div>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="hidden lg:block text-[11px] text-muted-foreground">
               Jumlah tempat persinggahan yang distempel pada lembar cetak.
             </p>
           </div>
 
-          <div className="pt-3 border-t border-border/60 flex items-center gap-2 text-[11px] text-muted-foreground">
+          <div className="hidden lg:flex pt-3 border-t border-border/60 items-center gap-2 text-[11px] text-muted-foreground">
             <Printer className="size-3.5 shrink-0" />
             <span>Gunakan menu cetak atau unduh langsung di area pratinjau.</span>
           </div>
         </div>
 
         {/* Panel Kanan: PDF Live Preview */}
-        <div className="flex-1 h-full min-h-[320px] bg-slate-700 flex flex-col relative overflow-hidden">
+        <div className="h-[460px] lg:h-full lg:flex-1 shrink-0 lg:shrink bg-slate-700 flex flex-col relative overflow-hidden">
           {open && (
             <PDFViewer
               key={`${tempatBerangkat}-${tempatTujuan}-${stageCount}-${effectivePegawaiId}`}

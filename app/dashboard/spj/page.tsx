@@ -17,6 +17,7 @@ import SpjFilters from './SpjFilters'
 import { spjVisibilityFilter, isSpjHidden } from '@/lib/spj-visibility'
 import SpjHeaderActions from './SpjHeaderActions'
 import SpjRowActions from './SpjRowActions'
+import SpjTerbayarBadge from './SpjTerbayarBadge'
 import SpjMobileNav from './SpjMobileNav'
 import { Prisma } from '@prisma/client'
 import { formatWita } from '@/lib/date-utils'
@@ -253,10 +254,10 @@ export default async function SpjListPage({
                   <TableRow className="hover:bg-transparent">
                     <TableHead className="w-28">Tanggal</TableHead>
                     <TableHead className="w-36">Jenis</TableHead>
-                    <TableHead>Keterangan</TableHead>
+                    <TableHead className="max-w-[260px]">Keterangan</TableHead>
                     <TableHead className="w-24 text-center">Arsip</TableHead>
                     <TableHead className="w-32 text-right">Total Biaya</TableHead>
-                    <TableHead className="w-12 text-center"></TableHead>
+                    <TableHead className="w-24 text-right"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -266,8 +267,8 @@ export default async function SpjListPage({
                         {renderTanggalRange(spj)}
                       </TableCell>
                       <TableCell>{getJenisBadge(spj.jenisSpj)}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-col gap-1 min-w-0">
+                      <TableCell className="max-w-[260px]">
+                        <div className="flex flex-col gap-1 min-w-0 overflow-hidden">
                           {spj.jenisSpj === 'MAKAN_MINUM' ? (
                             <>
                               <span className="font-medium text-foreground line-clamp-2 leading-snug" title={spj.perihal || ''}>
@@ -320,15 +321,7 @@ export default async function SpjListPage({
                                 Rek: {spj.kodeRekening.kodeRekening}
                               </span>
                             )}
-                            {spj.terbayar ? (
-                              <StatusBadge tone="success" icon={<CheckCircle2 />} className="text-[10px] py-0">
-                                Terbayar
-                              </StatusBadge>
-                            ) : (
-                              <StatusBadge tone="warning" icon={<Clock />} className="text-[10px] py-0">
-                                Belum Terbayar
-                              </StatusBadge>
-                            )}
+                            <SpjTerbayarBadge spjId={spj.id} initialTerbayar={spj.terbayar} />
                           </div>
                         </div>
                       </TableCell>
@@ -336,7 +329,7 @@ export default async function SpjListPage({
                       <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums text-foreground">
                         {formatRupiah(spj.totalPengeluaran)}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="text-right">
                         <SpjRowActions
                           spj={{
                             id: spj.id,
@@ -348,6 +341,7 @@ export default async function SpjListPage({
                           }}
                           isSuperAdmin={session.user.role === 'SUPER_ADMIN'}
                           initialHidden={isSpjHidden(spj.metaDokumen)}
+                          initialTerbayar={spj.terbayar}
                         />
                       </TableCell>
                     </TableRow>
@@ -363,15 +357,7 @@ export default async function SpjListPage({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {getJenisBadge(spj.jenisSpj)}
-                      {spj.terbayar ? (
-                        <StatusBadge tone="success" className="text-[10px] py-0">
-                          Terbayar
-                        </StatusBadge>
-                      ) : (
-                        <StatusBadge tone="warning" className="text-[10px] py-0">
-                          Pending
-                        </StatusBadge>
-                      )}
+                      <SpjTerbayarBadge spjId={spj.id} initialTerbayar={spj.terbayar} compact />
                     </div>
                     <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
                       {renderTanggalRange(spj)}
@@ -412,6 +398,7 @@ export default async function SpjListPage({
                       }}
                       isSuperAdmin={session.user.role === 'SUPER_ADMIN'}
                       initialHidden={isSpjHidden(spj.metaDokumen)}
+                      initialTerbayar={spj.terbayar}
                     />
                   </div>
                 </div>

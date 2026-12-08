@@ -22,6 +22,7 @@ import {
   duplicateSpjTransaction,
   getSpjDuplicateContext,
 } from "@/app/actions/spj";
+import PerihalReviewHint from "@/components/spj/PerihalReviewHint";
 
 export type SpjDuplicateTarget = {
   id: string;
@@ -72,6 +73,7 @@ export default function SpjDuplicateModal({
 
   // State form
   const [perihal, setPerihal] = useState<string>(spj.perihal || "");
+  const [perihalBlurSignal, setPerihalBlurSignal] = useState(0);
   const [selectedRekeningId, setSelectedRekeningId] = useState<string>(
     spj.kodeRekeningId || ""
   );
@@ -300,20 +302,22 @@ export default function SpjDuplicateModal({
 
         {/* Form Input Perihal */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <Label className="text-xs font-medium text-foreground">
-              Perihal SPJ Baru <span className="text-destructive">*</span>
-            </Label>
-            <span className="text-[10px] text-muted-foreground">
-              Bebas tulisan &quot;(Salinan)&quot;
-            </span>
-          </div>
+          <Label className="text-xs font-medium text-foreground">
+            Perihal SPJ Baru <span className="text-destructive">*</span>
+          </Label>
           <Textarea
             value={perihal}
             onChange={(e) => setPerihal(e.target.value)}
+            onBlur={() => setPerihalBlurSignal((n) => n + 1)}
             placeholder="Contoh: Perjalanan dinas koordinasi perencanaan..."
             className="text-xs min-h-[70px] resize-y bg-card border-input shadow-none"
             disabled={submitting || loadingContext}
+          />
+          <PerihalReviewHint
+            value={perihal}
+            jenisSpj={spj.jenisSpj}
+            blurSignal={perihalBlurSignal}
+            onApplySuggestion={(s) => setPerihal(s)}
           />
           <p className="text-[11px] text-muted-foreground">
             Sesuaikan narasi perihal agar sesuai dengan agenda atau transaksi baru.

@@ -12,6 +12,7 @@ import { SectionCard, EmptyState } from "@/components/shared";
 import { Trash2, Plus, Loader2, ArrowRight, ArrowLeft, CheckCircle2, ExternalLink, Users, ChevronRight } from "lucide-react";
 import { createSpjTransaction } from "@/app/actions/spj";
 import { cn } from "@/lib/utils";
+import PerihalReviewHint from "@/components/spj/PerihalReviewHint";
 
 // -- TYPES --
 type SpjWizardProps = {
@@ -40,6 +41,7 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
   const [nomorBku, setNomorBku] = useState("");
   const [driveUrl, setDriveUrl] = useState("");
   const [perihal, setPerihal] = useState("");
+  const [perihalBlurSignal, setPerihalBlurSignal] = useState(0);
   const [selectedUserId, setSelectedUserId] = useState(userRole !== "SUPER_ADMIN" ? userId : "");
   
   // Derived state
@@ -397,6 +399,13 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
                 placeholder="Contoh: Perjalanan Dinas dalam rangka Koordinasi Anggaran ke Provinsi..."
                 value={perihal}
                 onChange={(e) => setPerihal(e.target.value)}
+                onBlur={() => setPerihalBlurSignal((n) => n + 1)}
+              />
+              <PerihalReviewHint
+                value={perihal}
+                jenisSpj={jenisSpj}
+                blurSignal={perihalBlurSignal}
+                onApplySuggestion={(s) => setPerihal(s)}
               />
               <p className="text-[11px] text-muted-foreground">
                 Digunakan otomatis pada dokumen Surat Tugas, Telaahan, dan laporan.

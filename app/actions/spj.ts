@@ -225,6 +225,34 @@ export async function updateSpjMasterData(spjId: string, payload: any) {
   revalidatePath(`/dashboard/spj`);
 }
 
+export async function toggleSpjTerbayar(spjId: string, terbayar: boolean) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const existing = await prisma.spj.findFirst({
+    where: {
+      id: spjId,
+      ...(session.user.role === "SUPER_ADMIN"
+        ? { teamId: session.user.teamId }
+        : { createdById: session.user.id }),
+    },
+    select: { id: true },
+  });
+
+  if (!existing) {
+    throw new Error("SPJ tidak ditemukan atau Anda tidak memiliki akses.");
+  }
+
+  await prisma.spj.update({
+    where: { id: spjId },
+    data: { terbayar },
+  });
+
+  revalidatePath(`/dashboard/spj/${spjId}`);
+  revalidatePath(`/dashboard/spj`);
+  return { success: true, terbayar };
+}
+
 export async function deleteSpjTransaction(spjId: string) {
   const session = await auth();
   if (!session) throw new Error("Unauthorized");

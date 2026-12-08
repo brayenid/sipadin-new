@@ -106,6 +106,22 @@ export default function PdfPreviewModal({
     }
   }, [isOpen, initialConfig, effectiveDefaults]);
 
+  const handleToggleSrikandi = (next: boolean) => {
+    setIsSrikandi(next);
+    if (docKey.toLowerCase().includes("visum") && initialConfig?.styles?.lineHeight === undefined) {
+      setStyleInputs((prev) => {
+        const current = Number(prev.lineHeight);
+        if (next && (prev.lineHeight === "" || prev.lineHeight === undefined || current === effectiveDefaults.lineHeight)) {
+          return { ...prev, lineHeight: 1.2 };
+        }
+        if (!next && current === 1.2) {
+          return { ...prev, lineHeight: effectiveDefaults.lineHeight };
+        }
+        return prev;
+      });
+    }
+  };
+
   const handleStyleChange = (key: string, value: string) => {
     setStyleInputs(prev => ({
       ...prev,
@@ -168,7 +184,7 @@ export default function PdfPreviewModal({
             <div className="hidden sm:flex items-center bg-slate-100 p-0.5 rounded-md border border-slate-200 shrink-0">
               <button
                 type="button"
-                onClick={() => setIsSrikandi(false)}
+                onClick={() => handleToggleSrikandi(false)}
                 className={cn(
                   "px-2.5 py-1 text-xs font-medium rounded transition-all",
                   !isSrikandi
@@ -180,16 +196,15 @@ export default function PdfPreviewModal({
               </button>
               <button
                 type="button"
-                onClick={() => setIsSrikandi(true)}
+                onClick={() => handleToggleSrikandi(true)}
                 className={cn(
-                  "px-2.5 py-1 text-xs font-medium rounded transition-all flex items-center gap-1.5",
+                  "px-2.5 py-1 text-xs font-medium rounded transition-all",
                   isSrikandi
                     ? "bg-indigo-600 text-white shadow-sm font-semibold"
                     : "text-slate-500 hover:text-slate-800"
                 )}
               >
-                <span className={cn("w-1.5 h-1.5 rounded-full", isSrikandi ? "bg-emerald-300 animate-pulse" : "bg-slate-400")} />
-                Versi Srikandi
+                Srikandi
               </button>
             </div>
           </div>
@@ -199,7 +214,7 @@ export default function PdfPreviewModal({
             <div className="flex sm:hidden items-center bg-slate-100 p-0.5 rounded-md border border-slate-200">
               <button
                 type="button"
-                onClick={() => setIsSrikandi(false)}
+                onClick={() => handleToggleSrikandi(false)}
                 className={cn(
                   "px-2 py-0.5 text-[10px] font-medium rounded",
                   !isSrikandi ? "bg-white text-slate-800 font-bold shadow-xs" : "text-slate-500"
@@ -209,7 +224,7 @@ export default function PdfPreviewModal({
               </button>
               <button
                 type="button"
-                onClick={() => setIsSrikandi(true)}
+                onClick={() => handleToggleSrikandi(true)}
                 className={cn(
                   "px-2 py-0.5 text-[10px] font-medium rounded",
                   isSrikandi ? "bg-indigo-600 text-white font-bold shadow-xs" : "text-slate-500"

@@ -1,6 +1,6 @@
 import React from 'react'
 import { Document, Page, StyleSheet, Text, View, type DocumentProps } from '@react-pdf/renderer'
-import { SrikandiSignature, SRIKANDI_TAGS } from '@/pdf/components/srikandi'
+import { SrikandiSignature } from '@/pdf/components/srikandi'
 import '@/pdf/fonts'
 
 export type Signer = {
@@ -127,7 +127,7 @@ export default function VisumPdf(props: VisumPdfProps): React.ReactElement<Docum
   const repeatedStages = Array.from({ length: stageCount }).map((_, i) => 2 + i)
 
   const baseFontSize = layout?.fontSize ?? styles.page.fontSize;
-  const baseLineHeight = layout?.lineHeight ?? styles.page.lineHeight;
+  const baseLineHeight = layout?.lineHeight ?? (isSrikandiActive ? 1.2 : styles.page.lineHeight);
 
   return (
     <Document>
@@ -135,15 +135,13 @@ export default function VisumPdf(props: VisumPdfProps): React.ReactElement<Docum
         size="A4"
         style={[
           styles.page,
-          layout
-            ? {
-                paddingTop: layout.marginTop ?? styles.page.paddingTop,
-                paddingBottom: layout.marginBottom ?? styles.page.paddingBottom,
-                paddingHorizontal: layout.marginHorizontal ?? styles.page.paddingHorizontal,
-                fontSize: baseFontSize,
-                lineHeight: baseLineHeight,
-              }
-            : {},
+          {
+            paddingTop: layout?.marginTop ?? styles.page.paddingTop,
+            paddingBottom: layout?.marginBottom ?? styles.page.paddingBottom,
+            paddingHorizontal: layout?.marginHorizontal ?? styles.page.paddingHorizontal,
+            fontSize: baseFontSize,
+            lineHeight: baseLineHeight,
+          },
         ]}
       >
         <View style={styles.outerBox}>
@@ -172,11 +170,11 @@ export default function VisumPdf(props: VisumPdfProps): React.ReactElement<Docum
                 </View>
 
                 <RowField label="Ke" value={props.spj.tempatTujuan || dots()} />
-                <RowField label="Pada Tanggal" value={isSrikandiActive ? SRIKANDI_TAGS.tanggal : undefined} />
+                <RowField label="Pada Tanggal" />
 
                 <Text style={styles.iSignerLabel}>{signerJabatanLabel || dots()}</Text>
 
-                <SrikandiSignature isSrikandi={isSrikandiActive} standardHeight={36} srikandiHeight={68} offset={50} />
+                <SrikandiSignature isSrikandi={isSrikandiActive} standardHeight={28} srikandiHeight={54} offset={50} />
 
                 <Text style={styles.signerName}>{signerName}</Text>
                 <Text style={styles.signerNip}>NIP. {signerNip}</Text>
@@ -198,11 +196,11 @@ export default function VisumPdf(props: VisumPdfProps): React.ReactElement<Docum
               <Text style={styles.stageNo}>{roman(stageCount + 2)}.</Text>
               <View style={styles.stageContent}>
                 <RowField label="Tiba di" value={props.spj.tempatBerangkat} strongValue />
-                <RowField label="Pada Tanggal" value={isSrikandiActive ? SRIKANDI_TAGS.tanggal : undefined} />
+                <RowField label="Pada Tanggal" />
 
                 <RowField label="Pejabat yang memberi perintah" value={signerJabatanLabel || dots()} />
 
-                <SrikandiSignature isSrikandi={isSrikandiActive} standardHeight={36} srikandiHeight={68} offset={50} />
+                <SrikandiSignature isSrikandi={isSrikandiActive} standardHeight={28} srikandiHeight={54} offset={50} />
 
                 <Text style={styles.signerName}>{signerName}</Text>
                 <Text style={styles.signerNip}>NIP. {signerNip}</Text>
@@ -343,7 +341,7 @@ const styles = StyleSheet.create({
   signatureLine: {
     borderBottomWidth: 0.5,
     borderColor: '#000',
-    marginTop: 32,
+    marginTop: 24,
     width: '100%',
   },
 
@@ -372,7 +370,7 @@ const styles = StyleSheet.create({
   },
 
   signSpaceMini: {
-    height: 18
+    height: 12
   },
 
 

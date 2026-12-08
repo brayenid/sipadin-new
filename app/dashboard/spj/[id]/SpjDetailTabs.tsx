@@ -18,6 +18,7 @@ import { Combobox } from '@/components/ui/combobox'
 import SpjDuplicateButton from '../SpjDuplicateButton'
 import SpjScannerModal, { UploadedBuktiDukungItem } from './SpjScannerModal'
 import SpjBuktiDukungCard from './SpjBuktiDukungCard'
+import PerihalReviewHint from '@/components/spj/PerihalReviewHint'
 import DopdTab from './DopdTab'
 import PersonelTab from './PersonelTab'
 import TelaahanTab from './TelaahanTab'
@@ -101,6 +102,7 @@ export default function SpjDetailTabs({
   }
 
   // State form edit master
+  const [perihalBlurSignal, setPerihalBlurSignal] = useState(0)
   const [editForm, setEditForm] = useState({
     tanggalSpj: spj.tanggalSpj ? formatWita(spj.tanggalSpj, 'yyyy-MM-dd') : '',
     tanggalPelaksanaan: spj.tanggalPelaksanaan ? formatWita(spj.tanggalPelaksanaan, 'yyyy-MM-dd') : '',
@@ -475,7 +477,18 @@ export default function SpjDetailTabs({
 
                     <div className="space-y-1.5">
                       <Label className="text-xs font-medium text-slate-700">Perihal / Judul Kegiatan</Label>
-                      <Input name="perihal" value={editForm.perihal} onChange={handleEditChange} />
+                      <Input
+                        name="perihal"
+                        value={editForm.perihal}
+                        onChange={handleEditChange}
+                        onBlur={() => setPerihalBlurSignal((n) => n + 1)}
+                      />
+                      <PerihalReviewHint
+                        value={editForm.perihal}
+                        jenisSpj={spj.jenisSpj}
+                        blurSignal={perihalBlurSignal}
+                        onApplySuggestion={(s) => setEditForm((prev) => ({ ...prev, perihal: s }))}
+                      />
                     </div>
 
                     <div className="space-y-1.5">
