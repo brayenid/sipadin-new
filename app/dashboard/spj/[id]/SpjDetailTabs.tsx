@@ -18,6 +18,7 @@ import { Combobox } from '@/components/ui/combobox'
 import SpjDuplicateButton from '../SpjDuplicateButton'
 import SpjScannerModal, { UploadedBuktiDukungItem } from './SpjScannerModal'
 import SpjBuktiDukungCard from './SpjBuktiDukungCard'
+import SpjPembayaranCard from './SpjPembayaranCard'
 import PerihalReviewHint from '@/components/spj/PerihalReviewHint'
 import DopdTab from './DopdTab'
 import PersonelTab from './PersonelTab'
@@ -669,6 +670,16 @@ export default function SpjDetailTabs({
               </div>
             </CardContent>
           </Card>
+
+          {/* Catatan Uang Muka & Pelunasan (Khusus Perjalanan Dinas) */}
+          {spj.jenisSpj === 'PERJADIN' && (
+            <SpjPembayaranCard
+              spjId={spj.id}
+              totalPengeluaran={Number(spj.totalPengeluaran || 0)}
+              terbayar={Boolean(spj.terbayar)}
+              initialPayments={spj.pembayaran || []}
+            />
+          )}
 
           {/* Bukti Dukung SPJ: Pilihan Utama Upload/Scan PDF R2 + Pilihan Kedua URL */}
           <SpjBuktiDukungCard

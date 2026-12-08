@@ -3,19 +3,21 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { CheckCircle2, Clock, Loader2 } from "lucide-react";
+import { CheckCircle2, Clock, Loader2, Wallet } from "lucide-react";
 import { StatusBadge } from "@/components/shared";
 import { toggleSpjTerbayar } from "@/app/actions/spj";
 
 interface SpjTerbayarBadgeProps {
   spjId: string;
   initialTerbayar: boolean;
+  totalDiterima?: number;
   compact?: boolean;
 }
 
 export default function SpjTerbayarBadge({
   spjId,
   initialTerbayar,
+  totalDiterima = 0,
   compact = false,
 }: SpjTerbayarBadgeProps) {
   const router = useRouter();
@@ -62,6 +64,14 @@ export default function SpjTerbayarBadge({
           className="text-[10px] py-0"
         >
           Terbayar
+        </StatusBadge>
+      ) : totalDiterima > 0 ? (
+        <StatusBadge
+          tone="info"
+          icon={isPending ? <Loader2 className="animate-spin" /> : <Wallet />}
+          className="text-[10px] py-0"
+        >
+          Uang Muka
         </StatusBadge>
       ) : (
         <StatusBadge

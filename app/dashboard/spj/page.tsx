@@ -71,6 +71,9 @@ export default async function SpjListPage({
         buktiDukung: {
           orderBy: { createdAt: 'desc' },
           select: { id: true, fileUrl: true, judul: true, jumlahHalaman: true }
+        },
+        pembayaran: {
+          select: { nominal: true }
         }
       },
       orderBy: [
@@ -252,7 +255,7 @@ export default async function SpjListPage({
               <Table className="table-fixed w-full">
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
-                    <TableHead className="w-28">Tanggal</TableHead>
+                    <TableHead className="w-44">Tanggal</TableHead>
                     <TableHead className="w-36">Jenis</TableHead>
                     <TableHead className="max-w-[260px]">Keterangan</TableHead>
                     <TableHead className="w-24 text-center">Arsip</TableHead>
@@ -263,7 +266,7 @@ export default async function SpjListPage({
                 <TableBody>
                   {spjList.map((spj) => (
                     <TableRow key={spj.id}>
-                      <TableCell className="font-medium whitespace-nowrap tabular-nums text-xs text-muted-foreground">
+                      <TableCell className="font-medium whitespace-normal leading-snug tabular-nums text-xs text-muted-foreground">
                         {renderTanggalRange(spj)}
                       </TableCell>
                       <TableCell>{getJenisBadge(spj.jenisSpj)}</TableCell>
@@ -321,13 +324,27 @@ export default async function SpjListPage({
                                 Rek: {spj.kodeRekening.kodeRekening}
                               </span>
                             )}
-                            <SpjTerbayarBadge spjId={spj.id} initialTerbayar={spj.terbayar} />
+                            <SpjTerbayarBadge
+                              spjId={spj.id}
+                              initialTerbayar={spj.terbayar}
+                              totalDiterima={spj.pembayaran.reduce((acc, p) => acc + Number(p.nominal), 0)}
+                            />
                           </div>
                         </div>
                       </TableCell>
                       <TableCell className="text-center">{renderArsipLink(spj)}</TableCell>
                       <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums text-foreground">
                         {formatRupiah(spj.totalPengeluaran)}
+                        {!spj.terbayar && spj.pembayaran.length > 0 && (() => {
+                          const diterima = spj.pembayaran.reduce((acc, p) => acc + Number(p.nominal), 0)
+                          const sisa = Number(spj.totalPengeluaran) - diterima
+                          if (diterima <= 0 || sisa === 0) return null
+                          return (
+                            <div className={`text-[10px] font-medium ${sisa < 0 ? 'text-rose-600' : 'text-indigo-600'}`}>
+                              {sisa < 0 ? `Lebih: ${formatRupiah(Math.abs(sisa))}` : `Sisa: ${formatRupiah(sisa)}`}
+                            </div>
+                          )
+                        })()}
                       </TableCell>
                       <TableCell className="text-right">
                         <SpjRowActions
@@ -357,7 +374,12 @@ export default async function SpjListPage({
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       {getJenisBadge(spj.jenisSpj)}
-                      <SpjTerbayarBadge spjId={spj.id} initialTerbayar={spj.terbayar} compact />
+                      <SpjTerbayarBadge
+                        spjId={spj.id}
+                        initialTerbayar={spj.terbayar}
+                        totalDiterima={spj.pembayaran.reduce((acc, p) => acc + Number(p.nominal), 0)}
+                        compact
+                      />
                     </div>
                     <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
                       {renderTanggalRange(spj)}

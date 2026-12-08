@@ -55,6 +55,9 @@ export default async function SpjDetailPage(props: { params: Promise<{ id: strin
       },
       buktiDukung: {
         orderBy: { createdAt: "desc" }
+      },
+      pembayaran: {
+        orderBy: { tanggal: "asc" }
       }
     }
   });

@@ -253,6 +253,139 @@ export async function toggleSpjTerbayar(spjId: string, terbayar: boolean) {
   return { success: true, terbayar };
 }
 
+export async function addSpjPembayaran(
+  spjId: string,
+  payload: {
+    nominal: number;
+    tanggal?: string;
+    keterangan?: string;
+  }
+) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const nominal = Math.round(Number(payload.nominal || 0));
+  if (!nominal) {
+    throw new Error("Nominal pembayaran tidak boleh 0.");
+  }
+
+  const spj = await prisma.spj.findFirst({
+    where: {
+      id: spjId,
+      ...(session.user.role === "SUPER_ADMIN"
+        ? { teamId: session.user.teamId }
+        : { createdById: session.user.id }),
+    },
+    select: { id: true, totalPengeluaran: true },
+  });
+
+  if (!spj) {
+    throw new Error("SPJ tidak ditemukan atau Anda tidak memiliki akses.");
+  }
+
+  const tanggal = payload.tanggal ? new Date(payload.tanggal) : new Date();
+
+  const result = await prisma.$transaction(async (tx) => {
+    const created = await tx.spjPembayaran.create({
+      data: {
+        spjId,
+        nominal: BigInt(nominal),
+        tanggal,
+        keterangan: payload.keterangan?.trim() || null,
+      },
+    });
+
+    const allPayments = await tx.spjPembayaran.findMany({
+      where: { spjId },
+      select: { nominal: true },
+    });
+
+    const totalDiterima = allPayments.reduce((acc, p) => acc + p.nominal, BigInt(0));
+    const isLunas = spj.totalPengeluaran > BigInt(0) && totalDiterima === spj.totalPengeluaran;
+
+    await tx.spj.update({
+      where: { id: spjId },
+      data: { terbayar: isLunas },
+    });
+
+    return {
+      id: created.id,
+      nominal: Number(created.nominal),
+      tanggal: created.tanggal.toISOString(),
+      keterangan: created.keterangan,
+      totalDiterima: Number(totalDiterima),
+      terbayar: isLunas,
+    };
+  });
+
+  revalidatePath(`/dashboard/spj/${spjId}`);
+  revalidatePath(`/dashboard/spj`);
+  return result;
+}
+
+export async function deleteSpjPembayaran(pembayaranId: string) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const existing = await prisma.spjPembayaran.findUnique({
+    where: { id: pembayaranId },
+    include: {
+      spj: {
+        select: {
+          id: true,
+          teamId: true,
+          createdById: true,
+          totalPengeluaran: true,
+        },
+      },
+    },
+  });
+
+  if (!existing) {
+    throw new Error("Catatan pembayaran tidak ditemukan.");
+  }
+
+  const allowed =
+    session.user.role === "SUPER_ADMIN"
+      ? existing.spj.teamId === session.user.teamId
+      : existing.spj.createdById === session.user.id;
+
+  if (!allowed) {
+    throw new Error("Anda tidak memiliki akses untuk menghapus catatan ini.");
+  }
+
+  const spjId = existing.spjId;
+
+  const result = await prisma.$transaction(async (tx) => {
+    await tx.spjPembayaran.delete({ where: { id: pembayaranId } });
+
+    const remaining = await tx.spjPembayaran.findMany({
+      where: { spjId },
+      select: { nominal: true },
+    });
+
+    const totalDiterima = remaining.reduce((acc, p) => acc + p.nominal, BigInt(0));
+    const isLunas =
+      remaining.length > 0 &&
+      existing.spj.totalPengeluaran > BigInt(0) &&
+      totalDiterima === existing.spj.totalPengeluaran;
+
+    await tx.spj.update({
+      where: { id: spjId },
+      data: { terbayar: isLunas },
+    });
+
+    return {
+      totalDiterima: Number(totalDiterima),
+      terbayar: isLunas,
+    };
+  });
+
+  revalidatePath(`/dashboard/spj/${spjId}`);
+  revalidatePath(`/dashboard/spj`);
+  return result;
+}
+
 export async function deleteSpjTransaction(spjId: string) {
   const session = await auth();
   if (!session) throw new Error("Unauthorized");

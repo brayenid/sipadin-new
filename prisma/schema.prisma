@@ -70,6 +70,8 @@ model Team {
   agendaAbsensi AgendaAbsensi[]
   agendaTim   AgendaTim[]
   rekapSharedTokens RekapSharedToken[]
+  bukuKas           BukuKas[]
+  arusKasTransaksi  ArusKasTransaksi[]
 }
 
 model User {
@@ -88,6 +90,7 @@ model User {
   spjsCreated  Spj[]
   subKegiatan  SubKegiatan[]
   naskahDinas  NaskahDinas[]
+  arusKasTransaksi ArusKasTransaksi[]
   agendaAbsensi AgendaAbsensi[]
   agendaTim    AgendaTim[]
 }
@@ -256,6 +259,71 @@ model Spj {
   perjadinDetail     SpjPerjadinDetail?
   maminDetail        SpjMaminDetail?
   buktiDukung        SpjBuktiDukung[]
+  pembayaran         SpjPembayaran[]
+  bukuKas            BukuKas[]
+  arusKasTransaksi   ArusKasTransaksi[]
+}
+
+model SpjPembayaran {
+  id         String   @id @default(uuid())
+  spjId      String
+  spj        Spj      @relation(fields: [spjId], references: [id], onDelete: Cascade)
+  nominal    BigInt
+  tanggal    DateTime @default(now())
+  keterangan String?
+  createdAt  DateTime @default(now())
+
+  @@index([spjId])
+}
+
+model BukuKas {
+  id                String             @id @default(uuid())
+  teamId            String
+  team              Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  spjId             String?
+  spj               Spj?               @relation(fields: [spjId], references: [id], onDelete: SetNull)
+  nama              String
+  penanggungJawab   String?
+  saldoAwalTunai    BigInt             @default(0)
+  saldoAwalNonTunai BigInt             @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  transaksi         ArusKasTransaksi[]
+
+  @@index([teamId])
+  @@index([spjId])
+}
+
+model ArusKasTransaksi {
+  id              String   @id @default(uuid())
+  bukuKasId       String
+  bukuKas         BukuKas  @relation(fields: [bukuKasId], references: [id], onDelete: Cascade)
+  teamId          String
+  team            Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdById     String
+  createdBy       User     @relation(fields: [createdById], references: [id])
+
+  jenis           String   // "MASUK" | "KELUAR" | "PINDAH"
+  akun            String   // "TUNAI" | "NON_TUNAI" | "MULTI"
+  nominalTunai    BigInt   @default(0)
+  nominalNonTunai BigInt   @default(0)
+  arahPindah      String?  // "NON_TUNAI_KE_TUNAI" | "TUNAI_KE_NON_TUNAI"
+
+  uraian          String
+  kategori        String   @default("Operasional")
+  tanggal         DateTime @default(now())
+  nomorBukti      String?
+  fotoNotaUrl     String?
+
+  spjId           String?
+  spj             Spj?     @relation(fields: [spjId], references: [id], onDelete: SetNull)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([bukuKasId, tanggal])
+  @@index([teamId])
+  @@index([spjId])
 }
 
 model SpjBuktiDukung {

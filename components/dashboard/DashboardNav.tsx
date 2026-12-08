@@ -17,6 +17,7 @@ import {
   UserCheck,
   Trash2,
   RefreshCw,
+  Wallet,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ const navMain = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/dashboard/spj/buat", label: "Buat SPJ", icon: PlusCircle },
   { href: "/dashboard/spj", label: "Daftar SPJ", icon: FileText, exact: true },
+  { href: "/dashboard/arus-kas", label: "Arus Kas", icon: Wallet },
   { href: "/dashboard/tahun-anggaran", label: "Tahun Anggaran", icon: Calendar },
 ];
 
