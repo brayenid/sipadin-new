@@ -79,7 +79,7 @@ export function Combobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between font-normal shrink whitespace-normal overflow-hidden", className)}
+          className={cn("h-9 w-full justify-between font-normal text-[13px] shrink whitespace-normal overflow-hidden", className)}
         >
           <span className="truncate flex-1 text-left min-w-0 block">
             {selectedOption?.label || placeholder}

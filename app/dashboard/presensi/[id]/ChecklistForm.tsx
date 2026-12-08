@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { CompactTabs, StatusBadge, ActionMenu, BaseModal } from "@/components/shared";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -377,7 +378,7 @@ export default function ChecklistForm({
 
   const baseUrl = typeof window !== "undefined" ? window.location.origin : "";
   const publicAbsenUrl = agenda.publicToken ? `${baseUrl}/p/presensi/${agenda.publicToken}` : `${baseUrl}/p/presensi/${agenda.id}`;
-  const publicMonitorUrl = `${baseUrl}/p/presensi/${agenda.id}/monitor`;
+  const publicMonitorUrl = `/p/presensi/${agenda.id}/monitor`;
 
   // Ubah status kehadiran satuan
   const handleStatusChange = (id: string, newStatus: StatusKehadiran) => {
@@ -399,6 +400,7 @@ export default function ChecklistForm({
   };
 
   const [activeTab, setActiveTab] = useState<"DAFTAR_HADIR" | "PETA_GPS" | "EDIT_AGENDA" | "PANDUAN_TEKNIS">("EDIT_AGENDA");
+  const [qrCardOpen, setQrCardOpen] = useState(false);
   const [selectedGpsPesertaId, setSelectedGpsPesertaId] = useState<string | null>(null);
 
   const handleTabChange = (tab: "DAFTAR_HADIR" | "PETA_GPS" | "EDIT_AGENDA" | "PANDUAN_TEKNIS") => {
@@ -1132,33 +1134,52 @@ export default function ChecklistForm({
   };
 
   return (
-    <div className="space-y-6 pb-20 lg:pb-0">
-      {/* 1. KONTROL TAUTAN PRESENSI PUBLIK & QR CODE */}
-      <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-        <CardContent className="p-4 sm:p-5 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">
-                Tautan & QR Code Presensi Mandiri
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Bagikan tautan atau tampilkan QR Code ke layar proyektor agar peserta dapat mengisi daftar hadir secara mandiri.
-              </p>
-            </div>
+    <div className="space-y-4 pb-20 lg:pb-0">
+      {/* 1. KONTROL TAUTAN PRESENSI PUBLIK & QR CODE (Collapsible di Mobile) */}
+      <Card className="py-0 gap-0 overflow-hidden">
+        <CardContent className="p-3.5 sm:p-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setQrCardOpen((v) => !v)}
+              className="md:pointer-events-none flex-1 min-w-0 flex items-center justify-between gap-2 text-left"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-sm font-semibold text-foreground truncate">
+                    Tautan &amp; QR Presensi
+                  </h2>
+                  <StatusBadge
+                    tone={isPublicActive ? "success" : "danger"}
+                    dot
+                    className="md:hidden shrink-0"
+                  >
+                    {isPublicActive ? "Dibuka" : "Ditutup"}
+                  </StatusBadge>
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5 hidden md:block">
+                  Bagikan tautan atau tampilkan QR Code agar peserta dapat mengisi daftar hadir secara mandiri.
+                </p>
+              </div>
+              <ChevronDown
+                className={`size-4 text-muted-foreground shrink-0 transition-transform md:hidden ${
+                  qrCardOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
 
-            {/* Tombol QR & Share & Peniadaan Sesi */}
-            <div className="flex flex-wrap items-center gap-2">
+            {/* Tombol QR & Share & Peniadaan Sesi (Desktop: sejajar header) */}
+            <div className="hidden md:flex flex-wrap items-center gap-1.5 shrink-0">
               {agenda.isRecurring && (
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="destructive"
                   size="sm"
                   onClick={() => setIsCancelModalOpen(true)}
-                  className="text-xs font-semibold border-rose-200 bg-rose-50/50 hover:bg-rose-100/80 text-rose-700 h-8"
                   title="Kelola tanggal sesi yang ditiadakan atau diliburkan"
                 >
-                  <Ban className="w-3.5 h-3.5 mr-1.5 text-rose-600" />
-                  Peniadaan Sesi {cancelledSessions.length > 0 ? `(${cancelledSessions.length})` : ""}
+                  <Ban className="size-3.5" />
+                  Peniadaan {cancelledSessions.length > 0 ? `(${cancelledSessions.length})` : ""}
                 </Button>
               )}
 
@@ -1167,10 +1188,9 @@ export default function ChecklistForm({
                 variant="outline"
                 size="sm"
                 onClick={() => setIsQrOpen(true)}
-                className="text-xs font-semibold border-slate-300 hover:bg-slate-50 text-slate-800 h-8"
               >
-                <QrCode className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
-                QR Code
+                <QrCode className="size-3.5" />
+                QR
               </Button>
 
               <Button
@@ -1178,10 +1198,9 @@ export default function ChecklistForm({
                 variant="outline"
                 size="sm"
                 onClick={handleCopyPublicLink}
-                className="text-xs font-semibold border-slate-300 hover:bg-slate-50 text-slate-800 h-8"
               >
-                {copiedLink ? <Check className="w-3.5 h-3.5 mr-1.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5 mr-1.5" />}
-                {copiedLink ? "Tersalin" : "Salin Tautan"}
+                {copiedLink ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                {copiedLink ? "Tersalin" : "Salin Link"}
               </Button>
 
               {publicMonitorUrl && (
@@ -1192,139 +1211,143 @@ export default function ChecklistForm({
                 >
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="secondary"
                     size="sm"
-                    className="text-xs font-semibold border-indigo-200 bg-indigo-50/60 hover:bg-indigo-100 text-indigo-700 h-8"
                     title="Buka Halaman Pantau Presensi Publik (Live Monitoring)"
                   >
-                    <Eye className="w-3.5 h-3.5 mr-1.5 text-indigo-600" />
-                    Pantau Live
+                    <Eye className="size-3.5" />
+                    Pantau
                   </Button>
                 </a>
               )}
             </div>
           </div>
 
-          {/* Pengaturan Status & Rentang Waktu */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
-            {/* Status Form & Saklar Buka/Tutup */}
-            <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-              <div className="space-y-0.5">
-                <span className="text-[11px] text-slate-500 block">Status Form Mandiri:</span>
-                <span
-                  className={`text-xs font-bold ${
-                    isPublicActive ? "text-emerald-700" : "text-rose-600"
-                  }`}
+          {/* Konten Collapsible di Mobile, Selalu Tampil di Desktop */}
+          <div className={`${qrCardOpen ? "block" : "hidden"} md:block space-y-2.5`}>
+            {/* Tombol Aksi Mobile */}
+            <div className="flex md:hidden flex-wrap items-center gap-1.5 pt-1">
+              {agenda.isRecurring && (
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={() => setIsCancelModalOpen(true)}
                 >
-                  {isPublicActive ? "Sedang Dibuka" : "Ditutup Sementara"}
-                </span>
+                  <Ban className="size-3.5" />
+                  Peniadaan {cancelledSessions.length > 0 ? `(${cancelledSessions.length})` : ""}
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsQrOpen(true)}
+              >
+                <QrCode className="size-3.5" />
+                QR
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyPublicLink}
+              >
+                {copiedLink ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                {copiedLink ? "Tersalin" : "Salin Link"}
+              </Button>
+
+              {publicMonitorUrl && (
+                <a
+                  href={publicMonitorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button type="button" variant="secondary" size="sm">
+                    <Eye className="size-3.5" />
+                    Pantau
+                  </Button>
+                </a>
+              )}
+            </div>
+
+          {/* Pengaturan Status & Rentang Waktu (Compact) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2.5 border-t border-border/60 text-xs">
+            <div className="flex items-center justify-between px-3 py-2 bg-muted/40 rounded-lg border border-border/50">
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-muted-foreground">Form:</span>
+                <StatusBadge tone={isPublicActive ? "success" : "danger"} dot>
+                  {isPublicActive ? "Dibuka" : "Ditutup"}
+                </StatusBadge>
               </div>
               <Button
                 type="button"
-                size="sm"
+                size="xs"
                 variant="outline"
                 disabled={togglingPublic}
                 onClick={handleTogglePublicActive}
-                className={`h-7 px-2.5 text-xs font-semibold ${
-                  isPublicActive
-                    ? "border-rose-200 text-rose-700 hover:bg-rose-50"
-                    : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
-                }`}
               >
                 {togglingPublic ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <Loader2 className="size-3 animate-spin" />
                 ) : isPublicActive ? (
-                  "Tutup Form"
+                  "Tutup"
                 ) : (
-                  "Buka Form"
+                  "Buka"
                 )}
               </Button>
             </div>
 
-            {/* Jadwal Buka-Tutup */}
-            <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200 flex flex-col justify-center space-y-0.5">
-              <span className="text-[11px] text-slate-500 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-slate-400" />
-                Jadwal Rentang Waktu Presensi:
+            <div className="px-3 py-2 bg-muted/40 rounded-lg border border-border/50 flex items-center justify-between gap-2">
+              <span className="text-[11px] text-muted-foreground flex items-center gap-1 shrink-0">
+                <Clock className="size-3.5" />
+                Jadwal:
               </span>
-              <span className="text-xs font-semibold text-slate-800">
-                {agenda.waktuBukaAbsen ? formatWita(agenda.waktuBukaAbsen, "HH:mm") : "07:30"} -{" "}
+              <span className="text-xs font-semibold text-foreground tabular-nums truncate">
+                {agenda.waktuBukaAbsen ? formatWita(agenda.waktuBukaAbsen, "HH:mm") : "07:30"}–
                 {agenda.waktuTutupAbsen ? formatWita(agenda.waktuTutupAbsen, "HH:mm") : "14:00"} WITA{" "}
-                <span className="font-normal text-slate-500">({formatWita(agenda.tanggal, "dd MMM yyyy")})</span>
+                <span className="font-normal text-muted-foreground">({formatWita(agenda.tanggal, "dd MMM yyyy")})</span>
               </span>
             </div>
+          </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Tab Navigasi Underline (Edit Agenda vs Daftar Kehadiran vs Peta Sebaran GPS vs Panduan Teknis) */}
-      <div className="flex items-center gap-6 sm:gap-8 border-b border-slate-200 text-xs sm:text-sm overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button
-          type="button"
-          onClick={() => handleTabChange("EDIT_AGENDA")}
-          className={`pb-2.5 px-1 border-b-2 transition-all whitespace-nowrap cursor-pointer -mb-[1px] ${
-            activeTab === "EDIT_AGENDA"
-              ? "border-indigo-600 text-indigo-600 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-800 font-medium"
-          }`}
-        >
-          Edit Agenda & Lokasi
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleTabChange("DAFTAR_HADIR")}
-          className={`pb-2.5 px-1 border-b-2 transition-all whitespace-nowrap cursor-pointer -mb-[1px] flex items-center gap-1.5 ${
-            activeTab === "DAFTAR_HADIR"
-              ? "border-indigo-600 text-indigo-600 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-800 font-medium"
-          }`}
-        >
-          Daftar Kehadiran Pegawai
-          <span
-            className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
-              activeTab === "DAFTAR_HADIR"
-                ? "bg-indigo-50 text-indigo-600 border border-indigo-200"
-                : "bg-slate-100 text-slate-500"
-            }`}
-          >
-            {totalPeserta}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleTabChange("PETA_GPS")}
-          className={`pb-2.5 px-1 border-b-2 transition-all whitespace-nowrap cursor-pointer -mb-[1px] flex items-center gap-1.5 ${
-            activeTab === "PETA_GPS"
-              ? "border-indigo-600 text-indigo-600 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-800 font-medium"
-          }`}
-        >
-          Peta Sebaran GPS
-          <span
-            className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold ${
-              activeTab === "PETA_GPS"
-                ? "bg-indigo-50 text-indigo-600 border border-indigo-200"
-                : "bg-slate-100 text-slate-500"
-            }`}
-          >
-            {pesertaList.reduce((acc, p) => acc + (typeof p.latitude === "number" && typeof p.longitude === "number" ? 1 : 0) + (typeof p.latitudePulang === "number" && typeof p.longitudePulang === "number" ? 1 : 0), 0)}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleTabChange("PANDUAN_TEKNIS")}
-          className={`pb-2.5 px-1 border-b-2 transition-all whitespace-nowrap cursor-pointer -mb-[1px] ${
-            activeTab === "PANDUAN_TEKNIS"
-              ? "border-indigo-600 text-indigo-600 font-semibold"
-              : "border-transparent text-slate-500 hover:text-slate-800 font-medium"
-          }`}
-        >
-          Panduan Pengukuran
-        </button>
-      </div>
+      {/* Tab Navigasi Compact */}
+      <CompactTabs
+        value={activeTab}
+        onChange={(val) => handleTabChange(val as typeof activeTab)}
+        items={[
+          { value: "EDIT_AGENDA", label: "Edit Agenda" },
+          {
+            value: "DAFTAR_HADIR",
+            label: "Daftar Hadir",
+            badge: (
+              <StatusBadge tone={activeTab === "DAFTAR_HADIR" ? "primary" : "neutral"} className="text-[10px] py-0 px-1.5 tabular-nums">
+                {totalPeserta}
+              </StatusBadge>
+            ),
+          },
+          {
+            value: "PETA_GPS",
+            label: "Peta GPS",
+            badge: (
+              <StatusBadge tone={activeTab === "PETA_GPS" ? "primary" : "neutral"} className="text-[10px] py-0 px-1.5 tabular-nums">
+                {pesertaList.reduce(
+                  (acc, p) =>
+                    acc +
+                    (typeof p.latitude === "number" && typeof p.longitude === "number" ? 1 : 0) +
+                    (typeof p.latitudePulang === "number" && typeof p.longitudePulang === "number" ? 1 : 0),
+                  0
+                )}
+              </StatusBadge>
+            ),
+          },
+          { value: "PANDUAN_TEKNIS", label: "Panduan" },
+        ]}
+      />
 
       {/* 2. TAB: Edit Informasi Agenda & Lokasi */}
       {activeTab === "EDIT_AGENDA" && (
@@ -1332,7 +1355,7 @@ export default function ChecklistForm({
 
           {/* ── CARD 0: Konfigurasi Khusus Agenda Rutin (Jika Agenda Rutin) ── */}
           {isRecurring && (
-            <Card className="p-0 overflow-hidden bg-white border-indigo-200 shadow-[0_1px_4px_-2px_rgba(0,0,0,0.06)] animate-in fade-in duration-200">
+            <Card className="py-0 gap-0 overflow-hidden animate-in fade-in duration-200">
               <div className="px-4 py-3 border-b border-indigo-100 bg-indigo-50/50 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="w-1 h-4 rounded-full bg-indigo-600 shrink-0" />
@@ -1520,7 +1543,7 @@ export default function ChecklistForm({
           )}
 
           {/* ── CARD 1: Informasi Kegiatan ── */}
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_1px_4px_-2px_rgba(0,0,0,0.06)]">
+          <Card className="py-0 gap-0 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-1 h-4 rounded-full bg-indigo-500 shrink-0" />
@@ -1633,7 +1656,7 @@ export default function ChecklistForm({
           </Card>
 
           {/* ── CARD 2: Pengaturan Presensi ── */}
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_1px_4px_-2px_rgba(0,0,0,0.06)]">
+          <Card className="py-0 gap-0 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
               <span className="w-1 h-4 rounded-full bg-emerald-500 shrink-0" />
               <p className="text-xs font-bold text-slate-700">Pengaturan Presensi</p>
@@ -1813,7 +1836,7 @@ export default function ChecklistForm({
           </Card>
 
           {/* ── CARD 3: Lampiran & Tautan ── */}
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_1px_4px_-2px_rgba(0,0,0,0.06)]">
+          <Card className="py-0 gap-0 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-2">
               <span className="w-1 h-4 rounded-full bg-violet-500 shrink-0" />
               <p className="text-xs font-bold text-slate-700">Lampiran & Tautan</p>
@@ -1928,7 +1951,7 @@ export default function ChecklistForm({
           </Card>
 
           {/* ── CARD 4: Pejabat Penandatangan / PIC Laporan (Opsional) ── */}
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_1px_4px_-2px_rgba(0,0,0,0.06)]">
+          <Card className="py-0 gap-0 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-1 h-4 rounded-full bg-emerald-500 shrink-0" />
@@ -2090,154 +2113,98 @@ export default function ChecklistForm({
       )}
       {activeTab === "DAFTAR_HADIR" && (
         /* 3. Tabel Checklist Kehadiran */
-        <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-          <CardHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 bg-slate-50/40 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-base font-bold text-slate-900">
-                  Daftar Presensi Pegawai & OPD
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500 mt-0.5 hidden sm:block">
-                  Data terisi otomatis saat peserta mengisi form publik online, atau dapat diedit manual oleh admin.
-                </CardDescription>
-              </div>
+        <Card className="py-0 gap-0 overflow-hidden">
+          <CardHeader className="px-3.5 py-2.5 sm:px-4 border-b border-border/60 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="text-sm font-semibold text-foreground">
+                Daftar Presensi
+              </CardTitle>
 
-              <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
+              <div className="flex items-center gap-1.5 shrink-0">
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   onClick={handleRefresh}
                   disabled={refreshing}
-                  className="text-xs border-slate-300 hover:bg-slate-50 font-semibold"
-                  title="Segarkan data presensi terbaru"
+                  title="Segarkan data presensi"
+                  aria-label="Segarkan data presensi"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 mr-1 text-indigo-600 ${refreshing ? "animate-spin" : ""}`} />
-                  {refreshing ? "Menyegarkan..." : "Segarkan"}
+                  <RefreshCw className={`size-3.5 ${refreshing ? "animate-spin" : ""}`} />
                 </Button>
 
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
+                  size="icon-sm"
                   onClick={() => setIsTambahOpen(true)}
-                  className="text-xs border-slate-300 hover:bg-slate-50 font-semibold"
+                  title="Tambah Pegawai"
+                  aria-label="Tambah Pegawai"
                 >
-                  <UserPlus className="w-3.5 h-3.5 mr-1 text-indigo-600" />
-                  Tambah Pegawai
+                  <UserPlus className="size-3.5" />
                 </Button>
               </div>
             </div>
 
             {/* Ringkasan Statistik Presensi Singkat (Desktop) */}
-            <div className="hidden md:flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-medium text-[11.5px] shadow-2xs">
-                Total: <b className="font-bold text-slate-900">{totalPeserta}</b>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium text-[11.5px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Hadir: <b className="font-bold">{countHadir}</b>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 font-medium text-[11.5px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                Mewakili: <b className="font-bold">{countMewakili}</b>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-medium text-[11.5px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                Izin: <b className="font-bold">{countIzin}</b>
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-slate-600 font-medium text-[11.5px]">
-                <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                Belum Hadir: <b className="font-bold">{countTidakHadir}</b>
-              </span>
-              {countNonUndangan > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-800 font-medium text-[11.5px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                  Non-Undangan: <b className="font-bold">{countNonUndangan}</b>
-                </span>
-              )}
-              {countSelfInput > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-medium text-[11.5px]">
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                  Self-Input Mandiri: <b className="font-bold">{countSelfInput}</b>
-                </span>
-              )}
+            <div className="hidden md:flex flex-wrap items-center divide-x divide-border/70 text-xs pt-0.5">
+              {[
+                { label: "Total", value: totalPeserta },
+                { label: "Hadir", value: countHadir },
+                { label: "Mewakili", value: countMewakili },
+                { label: "Izin", value: countIzin },
+                { label: "Belum", value: countTidakHadir },
+                ...(countNonUndangan > 0
+                  ? [{ label: "Non-Undangan", value: countNonUndangan }]
+                  : []),
+                ...(countSelfInput > 0
+                  ? [{ label: "Mandiri", value: countSelfInput }]
+                  : []),
+              ].map((stat, idx) => (
+                <div
+                  key={stat.label}
+                  className={`flex items-center gap-1.5 tabular-nums ${
+                    idx === 0 ? "pr-3" : "px-3"
+                  }`}
+                >
+                  <span className="text-muted-foreground">{stat.label}</span>
+                  <span className="font-semibold text-foreground">{stat.value}</span>
+                </div>
+              ))}
             </div>
 
             {/* Quick Filter Chips (Khusus Mobile: Horizontal Scrollable) */}
-            <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 -mx-4 px-4 pb-0.5">
-              <button
-                type="button"
-                onClick={() => setFilterStatus("ALL")}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                  filterStatus === "ALL"
-                    ? "bg-slate-700 text-white"
-                    : "bg-slate-100 border border-slate-200 text-slate-600"
-                }`}
-              >
-                Semua ({totalPeserta})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus("TIDAK_HADIR")}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                  filterStatus === "TIDAK_HADIR"
-                    ? "bg-amber-600 text-white"
-                    : "bg-slate-100 border border-slate-200 text-slate-600 hover:bg-amber-50"
-                }`}
-              >
-                Belum Hadir ({countTidakHadir})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus("HADIR")}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                  filterStatus === "HADIR"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-emerald-50 border border-emerald-200 text-emerald-800 hover:bg-emerald-100"
-                }`}
-              >
-                Hadir ({countHadir})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus("MEWAKILI")}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                  filterStatus === "MEWAKILI"
-                    ? "bg-blue-600 text-white"
-                    : "bg-blue-50 border border-blue-200 text-blue-800 hover:bg-blue-100"
-                }`}
-              >
-                Mewakili ({countMewakili})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterStatus("IZIN")}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                  filterStatus === "IZIN"
-                    ? "bg-amber-600 text-white"
-                    : "bg-amber-50 border border-amber-200 text-amber-800 hover:bg-amber-100"
-                }`}
-              >
-                Izin ({countIzin})
-              </button>
-              {countNonUndangan > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setFilterStatus("NON_UNDANGAN")}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-all cursor-pointer ${
-                    filterStatus === "NON_UNDANGAN"
-                      ? "bg-purple-600 text-white"
-                      : "bg-purple-50 border border-purple-200 text-purple-800 hover:bg-purple-100"
-                  }`}
-                >
-                  Non-Undangan ({countNonUndangan})
-                </button>
-              )}
+            <div className="flex md:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pt-1 -mx-3.5 px-3.5 pb-0.5">
+              {[
+                { key: "ALL", label: `Semua (${totalPeserta})` },
+                { key: "TIDAK_HADIR", label: `Belum Hadir (${countTidakHadir})` },
+                { key: "HADIR", label: `Hadir (${countHadir})` },
+                { key: "MEWAKILI", label: `Mewakili (${countMewakili})` },
+                { key: "IZIN", label: `Izin (${countIzin})` },
+                ...(countNonUndangan > 0
+                  ? [{ key: "NON_UNDANGAN", label: `Non-Undangan (${countNonUndangan})` }]
+                  : []),
+              ].map((chip) => {
+                const isSelected = filterStatus === chip.key;
+                return (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    onClick={() => setFilterStatus(chip.key)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 transition-colors cursor-pointer tabular-nums ${
+                      isSelected
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-muted text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {chip.label}
+                  </button>
+                );
+              })}
             </div>
           </CardHeader>
 
-        <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0 space-y-4 pb-36 md:pb-6">
+        <CardContent className="p-3.5 sm:p-4 pt-3 md:pt-0 space-y-3.5 pb-36 md:pb-5">
           {/* Filter Bar (Desktop: Layar >= md) */}
           <div className="hidden md:flex flex-col sm:flex-row items-center justify-between gap-3 pt-4">
             <div className="flex flex-col sm:flex-row items-center gap-2.5 w-full sm:w-auto">
@@ -2787,94 +2754,67 @@ export default function ChecklistForm({
                           )}
                         </Button>
 
-                        <DropdownMenu>
-                          <DropdownMenuTrigger
-                            render={
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 w-7 p-0 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg cursor-pointer"
-                                title="Pilihan status lainnya"
-                              >
-                                <MoreVertical className="w-4 h-4" />
-                              </Button>
-                            }
-                          />
-                          <DropdownMenuContent align="end" className="w-48 text-xs bg-white shadow-lg border border-slate-200">
-                            <DropdownMenuItem
-                              onClick={() => handleStatusChange(p.id, "HADIR")}
-                              className="text-emerald-700 font-semibold cursor-pointer"
-                            >
-                              <Check className="w-3.5 h-3.5 mr-2 text-emerald-600" />
-                              Set Status: Hadir
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleStatusChange(p.id, "MEWAKILI")}
-                              className="text-blue-700 font-semibold cursor-pointer"
-                            >
-                              <Users className="w-3.5 h-3.5 mr-2 text-blue-600" />
-                              Set Status: Mewakili
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleStatusChange(p.id, "IZIN")}
-                              className="text-amber-700 font-semibold cursor-pointer"
-                            >
-                              <AlertCircle className="w-3.5 h-3.5 mr-2 text-amber-600" />
-                              Set Status: Izin / Dinas Luar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => handleStatusChange(p.id, "TIDAK_HADIR")}
-                              className="text-slate-700 font-medium cursor-pointer"
-                            >
-                              <Ban className="w-3.5 h-3.5 mr-2 text-slate-400" />
-                              Set Status: Belum Hadir
-                            </DropdownMenuItem>
-
-                            {(enableCheckOut || agenda.enableCheckOut) && (
-                              <>
-                                <div className="h-px bg-slate-100 my-1" />
-                                {p.waktuPulang ? (
-                                  <DropdownMenuItem
-                                    onClick={() => handleSetPulangManual(p.id, null)}
-                                    className="text-rose-600 text-[11px] cursor-pointer"
-                                  >
-                                    Batalkan Jam Pulang
-                                  </DropdownMenuItem>
-                                ) : p.waktuInput ? (
-                                  <DropdownMenuItem
-                                    onClick={() => handleSetPulangManual(p.id, new Date())}
-                                    className="text-indigo-600 font-semibold text-[11px] cursor-pointer"
-                                  >
-                                    + Set Jam Pulang Sekarang
-                                  </DropdownMenuItem>
-                                ) : null}
-                              </>
-                            )}
-
-                            {(p.fotoUrl || p.latitude || p.waktuInput || p.status !== "TIDAK_HADIR") && (
-                              <>
-                                <div className="h-px bg-slate-100 my-1" />
-                                <DropdownMenuItem
-                                  onClick={() => setClearBuktiTarget(p)}
-                                  className="text-amber-700 text-[11px] cursor-pointer"
-                                >
-                                  <RotateCcw className="w-3.5 h-3.5 mr-2 text-amber-600" />
-                                  Reset Bukti & Absen
-                                </DropdownMenuItem>
-                              </>
-                            )}
-
-                            <div className="h-px bg-slate-100 my-1" />
-                            <DropdownMenuItem
-                              onClick={() => setDeletePesertaTarget({ id: p.id, nama: p.nama })}
-                              className="text-rose-600 text-[11px] cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5 mr-2 text-rose-500" />
-                              Hapus Peserta Ini
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                        <ActionMenu
+                          label="Pilihan status lainnya"
+                          items={[
+                            {
+                              label: "Hadir",
+                              icon: <Check />,
+                              onClick: () => handleStatusChange(p.id, "HADIR"),
+                            },
+                            {
+                              label: "Mewakili",
+                              icon: <Users />,
+                              onClick: () => handleStatusChange(p.id, "MEWAKILI"),
+                            },
+                            {
+                              label: "Izin / DL",
+                              icon: <AlertCircle />,
+                              onClick: () => handleStatusChange(p.id, "IZIN"),
+                            },
+                            {
+                              label: "Belum Hadir",
+                              icon: <Ban />,
+                              onClick: () => handleStatusChange(p.id, "TIDAK_HADIR"),
+                            },
+                            ...((enableCheckOut || agenda.enableCheckOut) && p.waktuPulang
+                              ? [
+                                  {
+                                    label: "Batal Pulang",
+                                    icon: <Clock />,
+                                    separatorBefore: true,
+                                    onClick: () => handleSetPulangManual(p.id, null),
+                                  },
+                                ]
+                              : (enableCheckOut || agenda.enableCheckOut) && p.waktuInput
+                                ? [
+                                    {
+                                      label: "Set Pulang",
+                                      icon: <Clock />,
+                                      separatorBefore: true,
+                                      onClick: () => handleSetPulangManual(p.id, new Date()),
+                                    },
+                                  ]
+                                : []),
+                            ...(p.fotoUrl || p.latitude || p.waktuInput || p.status !== "TIDAK_HADIR"
+                              ? [
+                                  {
+                                    label: "Reset Bukti",
+                                    icon: <RotateCcw />,
+                                    separatorBefore: true,
+                                    onClick: () => setClearBuktiTarget(p),
+                                  },
+                                ]
+                              : []),
+                            {
+                              label: "Hapus",
+                              icon: <Trash2 />,
+                              variant: "destructive",
+                              separatorBefore: true,
+                              onClick: () => setDeletePesertaTarget({ id: p.id, nama: p.nama }),
+                            },
+                          ]}
+                        />
                       </div>
                     </div>
 
@@ -3130,48 +3070,52 @@ export default function ChecklistForm({
         }}
       />
 
-      {/* Dialog Konfirmasi Clear Bukti Presensi Tunggal */}
-      <AlertDialog
+      {/* Modal Konfirmasi Clear Bukti Presensi Tunggal (BaseModal) */}
+      <BaseModal
         open={!!clearBuktiTarget}
         onOpenChange={(open) => {
-          if (!open) {
+          if (!open && !clearingBukti) {
             setClearBuktiTarget(null);
           }
         }}
-      >
-        <AlertDialogContent className="max-w-sm bg-white p-5 rounded-2xl">
-          <AlertDialogHeader className="space-y-2">
-            <AlertDialogTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              <div className="p-1.5 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
-                <RotateCcw className="w-4 h-4" />
-              </div>
-              Reset Bukti Presensi?
-            </AlertDialogTitle>
-            <AlertDialogDescription render={<div />} className="space-y-2.5 text-slate-600 text-xs">
-              <p className="leading-relaxed">
-                Foto selfie, titik GPS, dan waktu presensi untuk <strong className="text-slate-900 font-semibold">{clearBuktiTarget?.nama}</strong> akan dihapus dan status dikembalikan ke <span className="font-semibold text-slate-700">Tidak Hadir</span>.
-              </p>
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-3 gap-2">
-            <AlertDialogCancel disabled={clearingBukti} className="h-8 text-xs">Batal</AlertDialogCancel>
-            <AlertDialogAction
+        title="Reset Bukti Presensi"
+        description="Hapus bukti foto, GPS, dan kembalikan status kehadiran."
+        size="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={clearingBukti}
+              onClick={() => setClearBuktiTarget(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
               onClick={handleConfirmClearBukti}
               disabled={clearingBukti}
-              className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold"
             >
               {clearingBukti ? (
-                <>
-                  <Loader2 className="w-3 h-3 mr-1.5 animate-spin" />
-                  Mereset...
-                </>
+                <Loader2 className="size-3.5 animate-spin" />
               ) : (
-                "Reset Bukti"
+                <RotateCcw className="size-3.5" />
               )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+              {clearingBukti ? "Mereset..." : "Reset"}
+            </Button>
+          </>
+        }
+      >
+        <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">
+          Foto selfie, titik GPS, dan waktu presensi untuk{" "}
+          <strong className="text-foreground font-semibold">{clearBuktiTarget?.nama}</strong>{" "}
+          akan dihapus dan status dikembalikan ke{" "}
+          <strong className="text-foreground font-semibold">Tidak Hadir</strong>.
+        </p>
+      </BaseModal>
 
       {/* Dialog Konfirmasi Bulk Clear Bukti Presensi */}
       <AlertDialog

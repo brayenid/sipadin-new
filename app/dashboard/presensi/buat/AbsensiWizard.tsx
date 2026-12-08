@@ -32,6 +32,7 @@ import {
   LogOut,
   Building2,
   CheckCircle2,
+  ChevronRight,
 } from "lucide-react";
 
 type PegawaiMaster = {
@@ -253,103 +254,56 @@ export default function AbsensiWizard({
     filteredPegawai.every((p) => selectedPesertaIds.includes(p.id));
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* ── STEP INDICATOR BAR ── */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl p-3 sm:p-4 shadow-xs">
-        <div className="flex items-center justify-between max-w-2xl mx-auto">
-          {/* Step 1 */}
-          <button
-            type="button"
-            onClick={() => setCurrentStep(1)}
-            className={`flex items-center gap-2 sm:gap-3 cursor-pointer select-none transition-colors text-left ${
-              currentStep === 1 ? "text-indigo-600 font-bold" : "text-slate-500 font-medium"
-            }`}
-          >
-            <div
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${
-                currentStep === 1
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-100 ring-4 ring-indigo-50"
-                  : currentStep > 1
-                  ? "bg-emerald-600 text-white"
-                  : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              {currentStep > 1 ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : "1"}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-semibold sm:font-bold truncate">1. Info</p>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">Informasi Kegiatan</p>
-            </div>
-          </button>
-
-          <div className="flex-1 h-[2px] bg-slate-100 mx-2 sm:mx-4 max-w-[40px] sm:max-w-[80px]" />
-
-          {/* Step 2 */}
-          <button
-            type="button"
-            onClick={() => {
-              if (form.namaKegiatan.trim() && form.tempat.trim()) setCurrentStep(2);
-            }}
-            className={`flex items-center gap-2 sm:gap-3 cursor-pointer select-none transition-colors text-left ${
-              currentStep === 2 ? "text-indigo-600 font-bold" : "text-slate-500 font-medium"
-            }`}
-          >
-            <div
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${
-                currentStep === 2
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-100 ring-4 ring-indigo-50"
-                  : currentStep > 2
-                  ? "bg-emerald-600 text-white"
-                  : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              {currentStep > 2 ? <Check className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : "2"}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-semibold sm:font-bold truncate">2. Peserta</p>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">Pilih Peserta</p>
-            </div>
-          </button>
-
-          <div className="flex-1 h-[2px] bg-slate-100 mx-2 sm:mx-4 max-w-[40px] sm:max-w-[80px]" />
-
-          {/* Step 3 */}
-          <button
-            type="button"
-            onClick={() => {
-              if (form.namaKegiatan.trim() && form.tempat.trim()) setCurrentStep(3);
-            }}
-            className={`flex items-center gap-2 sm:gap-3 cursor-pointer select-none transition-colors text-left ${
-              currentStep === 3 ? "text-indigo-600 font-bold" : "text-slate-500 font-medium"
-            }`}
-          >
-            <div
-              className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${
-                currentStep === 3
-                  ? "bg-indigo-600 text-white shadow-md shadow-indigo-100 ring-4 ring-indigo-50"
-                  : "bg-slate-100 text-slate-500"
-              }`}
-            >
-              3
-            </div>
-            <div className="min-w-0">
-              <p className="text-[11px] sm:text-xs font-semibold sm:font-bold truncate">3. Terbitkan</p>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 hidden sm:block truncate">Ringkasan & Terbitkan</p>
-            </div>
-          </button>
+    <div className="space-y-4">
+      {/* ── COMPACT STEP INDICATOR BAR ── */}
+      <div className="surface-card rounded-xl px-3.5 py-2.5 sm:px-4 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 min-w-max">
+          {(
+            [
+              { step: 1 as const, label: "Info Kegiatan" },
+              { step: 2 as const, label: "Pilih Peserta" },
+              { step: 3 as const, label: "Terbitkan" },
+            ]
+          ).map((item, idx) => {
+            const isActive = currentStep === item.step;
+            const isCompleted = currentStep > item.step;
+            const canClick =
+              item.step === 1 || Boolean(form.namaKegiatan.trim() && form.tempat.trim());
+            return (
+              <div key={item.step} className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={!canClick}
+                  onClick={() => canClick && setCurrentStep(item.step)}
+                  className={`inline-flex items-center gap-1.5 px-1.5 py-0.5 text-xs transition-colors cursor-pointer disabled:cursor-not-allowed ${
+                    isActive
+                      ? "text-primary font-bold"
+                      : isCompleted
+                        ? "text-foreground font-medium"
+                        : "text-muted-foreground font-medium"
+                  }`}
+                >
+                  <span className="tabular-nums">{item.step}.</span>
+                  <span>{item.label}</span>
+                </button>
+                {idx < 2 && (
+                  <ChevronRight className="size-3.5 text-muted-foreground/50 shrink-0" />
+                )}
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {/* ── STEP 1: INFORMASI KEGIATAN & PENGATURAN ── */}
       {currentStep === 1 && (
-        <Card className="bg-white border-slate-200/80 shadow-xs overflow-hidden">
-          <CardHeader className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/40">
-            <CardTitle className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <CalendarPlus className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
-              <span>Langkah 1: Informasi Kegiatan & Pengaturan Presensi</span>
+        <Card className="py-0 gap-0 overflow-hidden">
+          <CardHeader className="px-4 py-3 border-b border-border/60">
+            <CardTitle className="text-sm font-semibold text-foreground">
+              Langkah 1: Informasi Kegiatan &amp; Pengaturan
             </CardTitle>
-            <CardDescription className="text-xs text-slate-500 mt-1">
-              Isi nama agenda, waktu pelaksanaan WITA, lokasi acara, dan konfigurasi validasi foto/GPS.
+            <CardDescription className="text-xs text-muted-foreground mt-0.5">
+              Isi nama agenda, waktu WITA, lokasi acara, dan konfigurasi foto/GPS.
             </CardDescription>
           </CardHeader>
 
@@ -839,21 +793,20 @@ export default function AbsensiWizard({
 
       {/* ── STEP 2: PILIH PEGAWAI / PESERTA YANG DIUNDANG (FULL-WIDTH SELEKTOR) ── */}
       {currentStep === 2 && (
-        <Card className="bg-white border-slate-200/80 shadow-xs overflow-hidden">
-          <CardHeader className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <Card className="py-0 gap-0 overflow-hidden">
+          <CardHeader className="px-4 py-3 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-                <UserCheck className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-600 shrink-0" />
-                <span>Langkah 2: Pilih Pegawai yang Diundang</span>
+              <CardTitle className="text-sm font-semibold text-foreground">
+                Langkah 2: Pilih Pegawai yang Diundang
               </CardTitle>
-              <CardDescription className="text-xs text-slate-500 mt-1">
+              <CardDescription className="text-xs text-muted-foreground mt-0.5">
                 Centang pegawai yang diundang. Pegawai rekomendasi OPD otomatis tercentang.
               </CardDescription>
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-auto">
-              <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-xs font-bold px-2.5 sm:px-3 py-1">
-                {selectedPesertaIds.length} dari {allPegawai.length} Terpilih
+              <Badge className="bg-primary/10 text-primary border-primary/20 text-[11px] font-semibold px-2.5 py-0.5 tabular-nums">
+                {selectedPesertaIds.length} / {allPegawai.length} Terpilih
               </Badge>
             </div>
           </CardHeader>
@@ -1047,14 +1000,13 @@ export default function AbsensiWizard({
 
       {/* ── STEP 3: RINGKASAN & TERBITKAN AGENDA ── */}
       {currentStep === 3 && (
-        <Card className="bg-white border-slate-200/80 shadow-xs overflow-hidden">
-          <CardHeader className="p-4 sm:p-6 border-b border-slate-100 bg-slate-50/40">
-            <CardTitle className="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 shrink-0" />
-              <span>Langkah 3: Konfirmasi Ringkasan & Terbitkan</span>
+        <Card className="py-0 gap-0 overflow-hidden">
+          <CardHeader className="px-4 py-3 border-b border-border/60">
+            <CardTitle className="text-sm font-semibold text-foreground">
+              Langkah 3: Konfirmasi Ringkasan &amp; Terbitkan
             </CardTitle>
-            <CardDescription className="text-xs text-slate-500 mt-1">
-              Periksa kembali seluruh informasi sebelum agenda resmi diterbitkan dan tautan presensi diaktifkan.
+            <CardDescription className="text-xs text-muted-foreground mt-0.5">
+              Periksa kembali seluruh informasi sebelum agenda diterbitkan.
             </CardDescription>
           </CardHeader>
 

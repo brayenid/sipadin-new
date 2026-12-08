@@ -11,6 +11,7 @@ import { bulkUpsertVendor } from "@/app/actions/vendor";
 import { Loader2, Plus, Trash2, Save, AlertCircle, Store } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
+import { SectionCard } from "@/components/shared";
 
 type Vendor = {
   id: string;
@@ -142,38 +143,40 @@ export default function VendorList({
           />
         </div>
         <div className="hidden lg:flex items-center gap-2">
-          <Button onClick={addBulkRow} size="sm" variant="outline" className="text-xs bg-white shadow-2xs">
-            <Plus className="w-4 h-4 mr-1.5 text-indigo-600" /> Tambah Baris
+          <Button onClick={addBulkRow} variant="outline" className="shadow-none">
+            <Plus className="w-4 h-4" />
+            Tambah Baris
           </Button>
           <Button
             onClick={saveBulk}
-            size="sm"
             disabled={bulkLoading || totalChanges === 0}
-            className="text-xs bg-indigo-600 hover:bg-indigo-700 font-bold shadow-xs text-white"
+            className="shadow-none"
           >
-            {bulkLoading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
-            Simpan Perubahan
+            {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            Simpan
           </Button>
         </div>
       </div>
 
       {/* Tabel Utama Vendor */}
-      <Card className="p-0 gap-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] rounded-xl">
-        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-4 pb-3 px-4 sm:px-6 bg-slate-50/50 border-b border-slate-100 gap-3">
-          <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto">
-            <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <Store className="w-4 h-4 text-indigo-600" />
-              Data Vendor ({filteredData.length})
-            </CardTitle>
+      <SectionCard
+        noPadding
+        title={
+          <span className="inline-flex items-center gap-2 flex-wrap">
+            <span>Data Vendor</span>
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">
+              {filteredData.length}
+            </span>
             {totalChanges > 0 && (
-              <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-200 flex items-center text-[11px]">
+              <Badge variant="secondary" className="bg-amber-50 text-amber-800 border-amber-200/80 flex items-center text-[11px] tabular-nums">
                 <AlertCircle className="w-3 h-3 mr-1" />
-                {totalChanges} perubahan belum disimpan
+                {totalChanges} belum disimpan
               </Badge>
             )}
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+          </span>
+        }
+      >
+        <div>
           <div className="overflow-x-auto">
             <Table>
               <TableHeader className="bg-slate-50 text-xs">
@@ -296,18 +299,18 @@ export default function VendorList({
               </TableBody>
             </Table>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {/* Mobile Bottom Action Bar (3-button standard) */}
       <MobileBottomNav
         primaryAction={
           <Button
-            className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm"
+            className="w-full h-10 font-semibold text-xs shadow-none"
             onClick={saveBulk}
             disabled={bulkLoading || totalChanges === 0}
           >
-            {bulkLoading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+            {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Simpan {totalChanges > 0 ? `(${totalChanges})` : ""}
           </Button>
         }
@@ -316,14 +319,15 @@ export default function VendorList({
           description: "Tambahkan baris rekanan / penyedia baru",
           children: (close) => (
             <Button
-              className="w-full text-xs font-semibold"
+              className="w-full text-xs font-semibold shadow-none"
               variant="outline"
               onClick={() => {
                 close();
                 addBulkRow();
               }}
             >
-              <Plus className="w-4 h-4 mr-1.5 text-indigo-600" /> Tambah Baris Vendor
+              <Plus className="w-4 h-4" />
+              Tambah Baris Vendor
             </Button>
           ),
         }}

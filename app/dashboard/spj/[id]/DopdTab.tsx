@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import { CompactSelect, ActionMenu } from "@/components/shared";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -298,39 +299,38 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
     <div className="space-y-6">
       
       {/* HEADER DOPD DENGAN DROPDOWN VERSI */}
-      <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 p-3 sm:p-4 bg-white border border-slate-200/60 rounded-lg shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-        <div className="flex flex-wrap items-center gap-4 w-full md:w-auto">
+      <div className="surface-card rounded-xl p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 min-w-0">
           {/* Dropdown Versi DOPD */}
-          <div className="flex flex-col gap-1">
-            <span className="text-slate-500 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">Versi DOPD</span>
-            <div className="w-[150px] sm:w-[170px]">
-              <Select value={versi} onValueChange={(v: any) => setVersi(v)}>
-                <SelectTrigger className="h-8 sm:h-9 bg-slate-50 font-medium border-slate-200">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="PANJAR">
-                    Pengajuan
-                  </SelectItem>
-                  <SelectItem value="RIIL">
-                    Riil
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          <div className="flex flex-col gap-1 shrink-0">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              Versi DOPD
+            </span>
+            <CompactSelect
+              value={versi}
+              onChange={(e) => setVersi(e.target.value as "PANJAR" | "RIIL")}
+              options={[
+                { value: "PANJAR", label: "Pengajuan" },
+                { value: "RIIL", label: "Riil" },
+              ]}
+              className="w-36 bg-slate-50"
+              aria-label="Versi DOPD"
+            />
           </div>
 
-          <Separator orientation="vertical" className="h-10 hidden sm:block" />
+          <div className="hidden sm:block h-10 w-px bg-slate-200/80 shrink-0" />
 
           {/* Total Angka Sesuai Versi */}
-          <div className="text-left">
-            <p className="text-slate-500 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
+          <div className="flex flex-col justify-center min-w-0">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               {versi === "PANJAR" ? "Total Pengajuan" : "Total Riil"}
-            </p>
-            <div className="flex items-baseline gap-2 mt-0.5">
-              <p className="text-base sm:text-lg font-black text-slate-900">{formatRupiah(totalDopdAll)}</p>
+            </span>
+            <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
+              <p className="text-base sm:text-lg font-bold text-slate-900 tabular-nums">
+                {formatRupiah(totalDopdAll)}
+              </p>
               {versi === "RIIL" && totalPanjarAll > BigInt(0) && (
-                <span className="text-[11px] text-slate-500 font-medium">
+                <span className="text-[11px] text-slate-500 tabular-nums">
                   (Pengajuan: {formatRupiah(totalPanjarAll)})
                 </span>
               )}
@@ -339,15 +339,15 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
 
           {spj.kodeRekening && (
             <>
-              <Separator orientation="vertical" className="h-10 hidden sm:block" />
+              <div className="hidden sm:block h-10 w-px bg-slate-200/80 shrink-0" />
 
               {/* Informasi Sisa Pagu & Nama Rekening */}
-              <div className="text-left max-w-[240px] sm:max-w-[300px]">
-                <p className="text-slate-500 text-[10px] sm:text-xs font-semibold uppercase tracking-wider">
+              <div className="flex flex-col justify-center min-w-0 max-w-[260px]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   Sisa Pagu
-                </p>
+                </span>
                 <p
-                  className={`text-base sm:text-lg font-black mt-0.5 ${
+                  className={`text-base sm:text-lg font-bold tabular-nums mt-0.5 ${
                     BigInt(spj.kodeRekening.sisaSaldo ?? 0) > BigInt(0)
                       ? "text-emerald-700"
                       : "text-rose-600"
@@ -356,7 +356,7 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
                   {formatRupiah(BigInt(spj.kodeRekening.sisaSaldo ?? 0))}
                 </p>
                 <p
-                  className="text-[11px] text-slate-500 truncate mt-0.5"
+                  className="text-[11px] text-slate-500 truncate"
                   title={`${spj.kodeRekening.kodeRekening} — ${spj.kodeRekening.judulRekening}`}
                 >
                   {spj.kodeRekening.judulRekening}
@@ -366,25 +366,34 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
           )}
         </div>
 
-        <div className="flex items-center gap-2 w-full md:w-auto justify-end">
-          {/* Tombol Salin Antar Versi */}
-          <Button 
-            variant="outline" 
-            size="sm"
-            className="h-8 px-2 text-[10px] sm:h-9 sm:px-3 sm:text-xs text-indigo-700 border-indigo-200 hover:bg-indigo-50"
-            onClick={handleSalinDariVersiLain}
-            title={versi === "PANJAR" ? "Salin dari Riil" : "Salin dari Pengajuan"}
-          >
-            <Copy className="w-3.5 h-3.5 mr-1" />
-            Salin dari {versi === "PANJAR" ? "Riil" : "Pengajuan"}
-          </Button>
+        <div className="flex items-center gap-2 shrink-0 justify-end pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+          <ActionMenu
+            label="Opsi DOPD"
+            items={[
+              {
+                label: versi === "PANJAR" ? "Salin dari Riil" : "Salin dari Pengajuan",
+                icon: <Copy className="w-3.5 h-3.5" />,
+                onClick: handleSalinDariVersiLain,
+              },
+            ]}
+          />
 
-          <Button variant="outline" className="flex-1 md:flex-none h-8 px-2 text-[10px] sm:h-9 sm:px-4 sm:text-sm" onClick={() => setShowPreview(true)}>
-            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1 sm:flex-none shadow-none"
+            onClick={() => setShowPreview(true)}
+          >
+            <FileText className="w-4 h-4" />
             Preview
           </Button>
-          <Button className="flex-1 md:flex-none h-8 px-2 text-[10px] sm:h-9 sm:px-4 sm:text-sm" onClick={handleSaveDopd} disabled={loading}>
-            {loading ? <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 animate-spin" /> : <Save className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />}
+          <Button
+            type="button"
+            className="flex-1 sm:flex-none shadow-none"
+            onClick={handleSaveDopd}
+            disabled={loading}
+          >
+            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Simpan
           </Button>
         </div>

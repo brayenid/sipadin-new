@@ -41,13 +41,7 @@ export async function savePengeluaranUmumTransaction(spjId: string, items: any[]
     const oldTotal = spj.totalPengeluaran;
     const diff = newTotal - oldTotal;
 
-    if (diff > BigInt(0)) {
-      if (spj.kodeRekening.sisaSaldo < diff) {
-        throw new Error(`Saldo Kode Rekening tidak mencukupi. Sisa Saldo: ${formatCurrency(spj.kodeRekening.sisaSaldo)}`);
-      }
-    }
-
-    // 4. Update Saldo
+    // 4. Update Saldo (diperbolehkan minus)
     await tx.kodeRekening.update({
       where: { id: spj.kodeRekeningId },
       data: {

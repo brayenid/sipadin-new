@@ -47,12 +47,7 @@ export async function createSpjTransaction(payload: any) {
       throw new Error("Kode Rekening tidak ditemukan atau akses ditolak.");
     }
 
-    // Validasi Saldo (Penting!)
-    if (rek.sisaSaldo < totalPengeluaran) {
-      throw new Error(`Saldo tidak mencukupi! Sisa saldo: Rp ${rek.sisaSaldo.toString()}, dibutuhkan: Rp ${totalPengeluaran.toString()}`);
-    }
-
-    // b. Kurangi Saldo
+    // b. Kurangi Saldo (saldo diperbolehkan minus)
     await tx.kodeRekening.update({
       where: { id: kodeRekeningId },
       data: {
@@ -165,11 +160,7 @@ export async function updateSpjMasterData(spjId: string, payload: any) {
       const newRek = await tx.kodeRekening.findUnique({ where: { id: payload.kodeRekeningId } });
       if (!newRek) throw new Error("Kode Rekening tujuan tidak ditemukan");
 
-      if (newRek.sisaSaldo < spj.totalPengeluaran) {
-        throw new Error(`Saldo Rekening Baru tidak cukup! (Dibutuhkan: Rp ${spj.totalPengeluaran.toString()}, Tersedia: Rp ${newRek.sisaSaldo.toString()})`);
-      }
-
-      // Kembalikan dana ke rekening lama
+      // Kembalikan dana ke rekening lama (saldo rekening baru diperbolehkan minus)
       await tx.kodeRekening.update({
         where: { id: spj.kodeRekeningId },
         data: { sisaSaldo: { increment: spj.totalPengeluaran } }
@@ -282,10 +273,6 @@ export async function restoreSpjTransaction(spjId: string) {
     if (spj.totalPengeluaran > BigInt(0)) {
       const rekening = await tx.kodeRekening.findUnique({ where: { id: spj.kodeRekeningId } });
       if (!rekening) throw new Error("Kode Rekening tidak ditemukan.");
-      
-      if (rekening.sisaSaldo < spj.totalPengeluaran) {
-        throw new Error("Sisa Saldo Pagu tidak mencukupi untuk memulihkan SPJ ini.");
-      }
 
       await tx.kodeRekening.update({
         where: { id: spj.kodeRekeningId },
@@ -532,13 +519,7 @@ export async function duplicateSpjTransaction(
         throw new Error("Kode Rekening tidak ditemukan.");
       }
 
-      if (rek.sisaSaldo < spj.totalPengeluaran) {
-        const sisaFmt = Number(rek.sisaSaldo).toLocaleString("id-ID");
-        const butuhFmt = Number(spj.totalPengeluaran).toLocaleString("id-ID");
-        throw new Error(`Saldo tidak mencukupi untuk menduplikasi SPJ ini! Sisa saldo: Rp ${sisaFmt}, dibutuhkan: Rp ${butuhFmt}`);
-      }
-
-      // 3. Kurangi Saldo pada target kode rekening
+      // 3. Kurangi Saldo pada target kode rekening (diperbolehkan minus)
       if (spj.totalPengeluaran > BigInt(0)) {
         await tx.kodeRekening.update({
           where: { id: targetKodeRekeningId },

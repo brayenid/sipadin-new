@@ -277,7 +277,7 @@ export function AgendaExcelActions({ onImportSuccess, className }: AgendaExcelAc
           className
         )}
       >
-        <FileSpreadsheet className="h-3 w-3 text-emerald-600 shrink-0" />
+        <FileSpreadsheet className="h-3 w-3 shrink-0" />
         <span className="truncate">Import Excel</span>
       </Button>
 

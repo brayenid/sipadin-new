@@ -1,11 +1,18 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getTahunAnggaranDetail } from "@/app/actions/anggaran";
+import { redirect } from "next/navigation";
+import { FileText, TrendingDown, Wallet, PieChart } from "lucide-react";
+import { formatCurrency } from "@/lib/utils";
+import {
+  PageShell,
+  PageHeader,
+  SummaryGrid,
+  SummaryCard,
+  EmptyState,
+} from "@/components/shared";
 import SerapanDetailView from "./SerapanDetailView";
 import YearSelector from "./YearSelector";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
-import { redirect } from "next/navigation";
 
 export const metadata = {
   title: "Rincian Serapan Anggaran - SIPADIN",
@@ -14,68 +21,113 @@ export const metadata = {
 export default async function SerapanAnggaranPage({
   searchParams,
 }: {
-  searchParams: { tahun?: string };
+  searchParams: Promise<{ tahun?: string }>;
 }) {
   const session = await auth();
-  if (!session?.user) redirect("/auth/login");
+  if (!session?.user) redirect("/login");
 
-  // Ambil daftar tahun anggaran
+  const sp = await searchParams;
+
   const recentTahunRows = await prisma.tahunAnggaran.findMany({
-    orderBy: { tahun: 'desc' },
-    select: { tahun: true }
+    orderBy: { tahun: "desc" },
+    select: { tahun: true },
   });
-  
-  const tahunList = recentTahunRows.map(r => r.tahun);
-  
+
+  const tahunList = recentTahunRows.map((r) => r.tahun);
+
   if (tahunList.length === 0) {
     return (
-      <div className="p-8 text-center text-slate-500">
-        Belum ada data tahun anggaran.
-      </div>
+      <PageShell>
+        <PageHeader
+          title="Serapan Anggaran"
+          description="Pantau rincian pagu, realisasi, dan sisa saldo anggaran."
+          backHref="/dashboard/tahun-anggaran"
+          backLabel="Kembali ke Tahun Anggaran"
+        />
+        <EmptyState
+          title="Belum ada data tahun anggaran"
+          description="Tambahkan tahun anggaran terlebih dahulu untuk melihat serapan."
+        />
+      </PageShell>
     );
   }
 
-  const selectedTahun = searchParams.tahun && tahunList.includes(searchParams.tahun) 
-    ? searchParams.tahun 
-    : tahunList[0];
+  const selectedTahun =
+    sp?.tahun && tahunList.includes(sp.tahun) ? sp.tahun : tahunList[0];
 
-  let initialSerapanData = null;
+  let initialSerapanData: any = null;
   try {
     initialSerapanData = await getTahunAnggaranDetail(selectedTahun);
   } catch (e) {
     console.error(e);
   }
 
-  return (
-    <div className="p-4 sm:p-8 space-y-6 pb-8 lg:pb-12">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          {/* Breadcrumb */}
-          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 mb-3">
-            <Link
-              href="/dashboard"
-              className="hover:text-slate-900 transition-colors flex items-center gap-1"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              Dashboard
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-slate-900">Rincian Serapan Anggaran</span>
-          </div>
-          <h2 className="text-xl font-extrabold sm:text-2xl sm:font-bold tracking-tight text-slate-900">Rincian Serapan Anggaran</h2>
-          <p className="text-xs font-medium sm:text-sm sm:font-normal text-slate-500 mt-1">
-            Pantau rincian pagu, realisasi, dan sisa saldo anggaran Anda di sini.
-          </p>
-        </div>
-        <YearSelector tahunList={tahunList} currentTahun={selectedTahun} />
-      </div>
+  let totalPagu = BigInt(0);
+  let totalSisa = BigInt(0);
+  if (initialSerapanData?.kegiatan) {
+    initialSerapanData.kegiatan.forEach((k: any) => {
+      k.subKegiatan.forEach((s: any) => {
+        s.rekening.forEach((r: any) => {
+          totalPagu += BigInt(r.saldoAwal);
+          totalSisa += BigInt(r.sisaSaldo);
+        });
+      });
+    });
+  }
+  const totalRealisasi = totalPagu - totalSisa;
+  const percent =
+    totalPagu > BigInt(0)
+      ? Number((totalRealisasi * BigInt(1000)) / totalPagu) / 10
+      : 0;
 
-      {/* Main Content */}
-      <SerapanDetailView 
-        tahunList={tahunList} 
-        initialData={initialSerapanData} 
+  return (
+    <PageShell>
+      <PageHeader
+        title="Serapan Anggaran"
+        description="Pantau rincian pagu, realisasi, dan sisa saldo anggaran."
+        backHref="/dashboard/tahun-anggaran"
+        backLabel="Kembali ke Tahun Anggaran"
+        actions={
+          <YearSelector tahunList={tahunList} currentTahun={selectedTahun} />
+        }
+      />
+
+      <SummaryGrid columns={4}>
+        <SummaryCard
+          title="Total Pagu"
+          value={formatCurrency(totalPagu.toString())}
+          subtitle={`TA ${selectedTahun}`}
+          icon={<FileText />}
+          tone="slate"
+        />
+        <SummaryCard
+          title="Realisasi"
+          value={formatCurrency(totalRealisasi.toString())}
+          subtitle={`TA ${selectedTahun}`}
+          icon={<TrendingDown />}
+          tone="rose"
+        />
+        <SummaryCard
+          title="Sisa Saldo"
+          value={formatCurrency(totalSisa.toString())}
+          subtitle={`TA ${selectedTahun}`}
+          icon={<Wallet />}
+          tone="emerald"
+        />
+        <SummaryCard
+          title="Persentase Serapan"
+          value={`${percent.toFixed(1)}%`}
+          subtitle={`TA ${selectedTahun}`}
+          icon={<PieChart />}
+          tone={percent < 50 ? "rose" : percent < 70 ? "amber" : "emerald"}
+        />
+      </SummaryGrid>
+
+      <SerapanDetailView
+        tahunList={tahunList}
+        initialData={initialSerapanData}
         initialTahun={selectedTahun}
       />
-    </div>
+    </PageShell>
   );
 }

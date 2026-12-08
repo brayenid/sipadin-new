@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
 import { getTahunAnggaranDetail } from "@/app/actions/anggaran";
 import { Loader2, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SectionCard } from "@/components/shared";
 import Link from "next/link";
 
 type RekeningData = {
@@ -98,56 +98,50 @@ export default function SerapanAnggaranCard({
 
   if (tahunList.length === 0) {
     return (
-      <Card className="border-slate-200/60 lg:col-span-1 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] flex flex-col overflow-hidden py-0 gap-0">
-        <CardHeader className="pt-4 pb-4 sm:pt-5 sm:pb-5 bg-slate-50 border-b border-slate-100">
-          <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Serapan Anggaran</CardTitle>
-          <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal">Belum ada data Tahun Anggaran yang tersedia.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex-1 flex items-center justify-center pt-6 pb-6 px-6 text-slate-400 text-sm">
-          Tidak ada data.
-        </CardContent>
-      </Card>
+      <SectionCard
+        title="Serapan Anggaran"
+        description="Belum ada data Tahun Anggaran yang tersedia."
+        className="lg:col-span-1"
+        contentClassName="flex-1 flex items-center justify-center py-10 text-muted-foreground text-xs"
+      >
+        Tidak ada data.
+      </SectionCard>
     );
   }
 
   return (
-    <>
-      <Card className="border-slate-200/60 lg:col-span-1 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] flex flex-col overflow-hidden py-0 gap-0 relative">
-        <CardHeader className="pt-4 pb-4 sm:pt-5 sm:pb-5 bg-slate-50 border-b border-slate-100 flex flex-row items-start justify-between gap-2">
-          <div>
-            <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Serapan Anggaran</CardTitle>
-            <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal mt-1">
-              Status realisasi pagu dana.
-            </CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            <Select value={selectedTahun} onValueChange={(val) => { if (val) setSelectedTahun(val); }} disabled={loading}>
-              <SelectTrigger className="h-8 text-xs font-medium w-[80px]">
-                <SelectValue placeholder="Tahun" />
-              </SelectTrigger>
-              <SelectContent>
-                {tahunList.map(t => (
-                  <SelectItem key={t} value={t}>{t}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Link 
-              href={`/dashboard/tahun-anggaran/serapan?tahun=${selectedTahun}`}
-              className="inline-flex items-center justify-center h-8 w-8 rounded-md border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-indigo-600 transition-colors shrink-0"
-              title="Lihat Rincian Detail"
-            >
-              <Maximize2 className="w-4 h-4" />
-            </Link>
-          </div>
-        </CardHeader>
-        <CardContent className="flex-1 flex flex-col justify-center pt-6 pb-6 px-6 relative min-h-[250px]">
-          {loading ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 z-10">
-              <Loader2 className="w-6 h-6 text-indigo-500 animate-spin mb-2" />
-              <span className="text-xs text-slate-500 font-medium">Memuat data...</span>
-            </div>
-          ) : (
-            <div className="w-full flex flex-col items-center">
+    <SectionCard
+      title="Serapan Anggaran"
+      description="Status realisasi pagu dana."
+      className="lg:col-span-1 relative"
+      actions={
+        <div className="flex items-center gap-1.5">
+          <Select value={selectedTahun} onValueChange={(val) => { if (val) setSelectedTahun(val); }} disabled={loading}>
+            <SelectTrigger className="h-8 text-xs font-medium w-[78px] shadow-none">
+              <SelectValue placeholder="Tahun" />
+            </SelectTrigger>
+            <SelectContent>
+              {tahunList.map(t => (
+                <SelectItem key={t} value={t}>{t}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Link href={`/dashboard/tahun-anggaran/serapan?tahun=${selectedTahun}`} title="Lihat Rincian Detail">
+            <Button variant="outline" size="icon-sm" type="button">
+              <Maximize2 className="size-3.5" />
+            </Button>
+          </Link>
+        </div>
+      }
+      contentClassName="flex-1 flex flex-col justify-center relative min-h-[240px]"
+    >
+      {loading ? (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-card/80 z-10">
+          <Loader2 className="size-5 text-primary animate-spin mb-1.5" />
+          <span className="text-xs text-muted-foreground font-medium">Memuat data...</span>
+        </div>
+      ) : (
+        <div className="w-full flex flex-col items-center">
               {/* Circle display */}
               <div className="relative w-32 h-32 flex items-center justify-center">
                 <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
@@ -167,27 +161,24 @@ export default function SerapanAnggaranCard({
                 </div>
               </div>
               
-              <div className="w-full space-y-2 mt-6">
-                <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="text-slate-500">Pagu Dana</span>
-                  <span className="font-semibold text-slate-700">{formatCurrency(totalPagu.toString())}</span>
+              <div className="w-full space-y-1.5 mt-5">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground">Pagu Dana</span>
+                  <span className="font-semibold text-foreground tabular-nums">{formatCurrency(totalPagu.toString())}</span>
                 </div>
-                <div className="flex justify-between items-center text-xs sm:text-sm">
-                  <span className="text-slate-500">Realisasi</span>
-                  <span className="font-semibold text-slate-900">{formatCurrency(totalPengeluaran.toString())}</span>
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground">Realisasi</span>
+                  <span className="font-semibold text-foreground tabular-nums">{formatCurrency(totalPengeluaran.toString())}</span>
                 </div>
-                <div className="flex justify-between items-center text-xs sm:text-sm pt-2 border-t border-slate-100">
-                  <span className="text-slate-500">Sisa Saldo</span>
-                  <span className={`font-bold ${isOver ? 'text-red-600' : 'text-emerald-600'}`}>
+                <div className="flex justify-between items-center text-xs pt-2 border-t border-border/60">
+                  <span className="text-muted-foreground">Sisa Saldo</span>
+                  <span className={`font-bold tabular-nums ${isOver ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'}`}>
                     {formatCurrency(totalSisaSaldo.toString())}
                   </span>
                 </div>
               </div>
             </div>
           )}
-        </CardContent>
-      </Card>
-
-    </>
+    </SectionCard>
   );
 }

@@ -4,17 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import {
-  FolderKanban,
-  ChevronDown,
-  FileText,
-  Calendar,
-  Eye,
-  ExternalLink,
-  ArrowRight,
-} from "lucide-react";
+import { FolderKanban, ChevronDown, Calendar, Eye, ArrowRight } from "lucide-react";
 import { formatWita } from "@/lib/date-utils";
+import { SectionCard, EmptyState } from "@/components/shared";
 
 export type NaskahItem = {
   id: string;
@@ -36,19 +28,19 @@ export type AgendaGroup = {
 function getBadgeColor(jenis: string) {
   switch (jenis) {
     case "SURAT_TUGAS":
-      return "bg-emerald-50 text-emerald-700 border-emerald-200";
+      return "bg-emerald-50 text-emerald-700 border-emerald-200/80";
     case "TELAAHAN_STAF":
-      return "bg-amber-50 text-amber-700 border-amber-200";
+      return "bg-amber-50 text-amber-700 border-amber-200/80";
     case "SURAT_PERINTAH":
-      return "bg-rose-50 text-rose-700 border-rose-200";
+      return "bg-rose-50 text-rose-700 border-rose-200/80";
     case "SURAT_EDARAN_SEKDA":
-      return "bg-indigo-50 text-indigo-700 border-indigo-200";
+      return "bg-indigo-50 text-indigo-700 border-indigo-200/80";
     case "SURAT_EDARAN_BUPATI":
-      return "bg-purple-50 text-purple-700 border-purple-200";
+      return "bg-purple-50 text-purple-700 border-purple-200/80";
     case "SURAT_UMUM":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "bg-blue-50 text-blue-700 border-blue-200/80";
     default:
-      return "bg-slate-50 text-slate-700 border-slate-200";
+      return "bg-slate-50 text-slate-700 border-slate-200/80";
   }
 }
 
@@ -76,50 +68,52 @@ export default function AgendaAccordionList({ groups }: { groups: AgendaGroup[] 
 
   if (groups.length === 0) {
     return (
-      <div className="text-center py-16 bg-white border border-slate-200/60 rounded-xl">
-        <FolderKanban className="w-12 h-12 mx-auto mb-3 text-slate-300" />
-        <p className="text-sm font-semibold text-slate-700">Belum ada agenda kegiatan.</p>
-        <p className="text-xs text-slate-400 mt-1">
-          Beri tag &quot;Agenda Kegiatan&quot; saat membuat atau mengedit naskah dinas untuk mengelompokkannya.
-        </p>
-      </div>
+      <SectionCard>
+        <EmptyState
+          icon={<FolderKanban className="w-6 h-6" />}
+          title="Belum ada agenda kegiatan"
+          description='Beri tag "Agenda Kegiatan" saat membuat atau mengedit naskah dinas untuk mengelompokkannya.'
+        />
+      </SectionCard>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {groups.map((group) => {
         const isOpen = openAgenda === group.namaAgenda;
 
         return (
-          <Card
+          <div
             key={group.namaAgenda}
-            className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] transition-all"
+            className="surface-card rounded-xl overflow-hidden transition-all"
           >
-            {/* Header Accordion Baris Agenda */}
             <button
+              type="button"
               onClick={() => setOpenAgenda(isOpen ? null : group.namaAgenda)}
-              className="w-full flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 text-left hover:bg-slate-50/70 transition-colors gap-3"
+              className="w-full flex flex-col sm:flex-row sm:items-center justify-between p-3.5 sm:p-4 text-left hover:bg-slate-50/70 transition-colors gap-3"
             >
               <div className="flex items-start gap-3 flex-1 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-600 shrink-0 mt-0.5 sm:mt-0">
+                <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 shrink-0 mt-0.5 sm:mt-0">
                   <FolderKanban className="w-4 h-4" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h3 className="font-bold text-sm sm:text-base text-slate-900 leading-snug">
+                    <h3 className="font-semibold text-sm text-slate-900 leading-snug">
                       {group.namaAgenda}
                     </h3>
-                    <Badge variant="secondary" className="bg-indigo-50 text-indigo-700 border-indigo-200/60 text-[10px] sm:text-xs font-bold px-2 py-0">
+                    <Badge
+                      variant="secondary"
+                      className="bg-slate-100 text-slate-700 text-[11px] font-medium px-2 py-0 tabular-nums"
+                    >
                       {group.totalBerkas} berkas
                     </Badge>
                   </div>
-                  {/* Breakdown Jenis Naskah */}
                   <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                     {Object.entries(group.jenisBreakdown).map(([jenis, count]) => (
                       <span
                         key={jenis}
-                        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[9px] sm:text-[10px] font-semibold border ${getBadgeColor(
+                        className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium border ${getBadgeColor(
                           jenis
                         )}`}
                       >
@@ -130,11 +124,10 @@ export default function AgendaAccordionList({ groups }: { groups: AgendaGroup[] 
                 </div>
               </div>
 
-              {/* Tanggal Terakhir & Chevron */}
               <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500">
+                <div className="flex items-center gap-1.5 text-xs text-slate-500 tabular-nums">
                   <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  <span>Update: {formatWita(new Date(group.latestTanggal))}</span>
+                  <span>{formatWita(new Date(group.latestTanggal), "dd MMM yyyy")}</span>
                 </div>
                 <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
                   <ChevronDown
@@ -146,41 +139,41 @@ export default function AgendaAccordionList({ groups }: { groups: AgendaGroup[] 
               </div>
             </button>
 
-            {/* Accordion Content: Daftar Berkas di dalam Agenda */}
             {isOpen && (
-              <div className="border-t border-slate-100 bg-slate-50/40 p-4 sm:p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Daftar Berkas Terkait ({group.berkasList.length})
+              <div className="border-t border-slate-100 bg-slate-50/50 p-3.5 sm:p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    Daftar Berkas ({group.berkasList.length})
                   </p>
                   <Link
                     href={`/dashboard/naskah-dinas?agenda=${encodeURIComponent(group.namaAgenda)}`}
-                    className="text-xs text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 hover:underline"
+                    className="text-xs text-primary hover:underline font-medium flex items-center gap-1"
                   >
-                    Buka di Tabel Utama <ArrowRight className="w-3.5 h-3.5" />
+                    Buka di Tabel
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
 
-                <div className="divide-y divide-slate-200/60 bg-white border border-slate-200/60 rounded-lg overflow-hidden">
+                <div className="divide-y divide-slate-100 bg-white rounded-lg overflow-hidden">
                   {group.berkasList.map((berkas) => (
                     <div
                       key={berkas.id}
-                      className="p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60 transition-colors"
+                      className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50/60 transition-colors"
                     >
                       <div className="space-y-1 flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span
-                            className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold border ${getBadgeColor(
+                            className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium border ${getBadgeColor(
                               berkas.jenisNaskah
                             )}`}
                           >
                             {getJenisLabel(berkas.jenisNaskah)}
                           </span>
-                          <span className="text-xs font-mono font-medium text-slate-500">
+                          <span className="text-xs font-mono font-medium text-slate-600">
                             {berkas.nomorSurat || "Tanpa Nomor"}
                           </span>
-                          <span className="text-[10px] text-slate-400">
-                            • {formatWita(new Date(berkas.tanggal))}
+                          <span className="text-[11px] text-slate-400 tabular-nums">
+                            • {formatWita(new Date(berkas.tanggal), "dd MMM yyyy")}
                           </span>
                         </div>
                         <p className="text-xs sm:text-sm font-medium text-slate-900 line-clamp-2">
@@ -188,10 +181,11 @@ export default function AgendaAccordionList({ groups }: { groups: AgendaGroup[] 
                         </p>
                       </div>
 
-                      <div className="shrink-0 flex items-center gap-1.5 self-end sm:self-center">
+                      <div className="shrink-0 self-end sm:self-center">
                         <Link href={`/dashboard/naskah-dinas/${berkas.id}`}>
-                          <Button variant="outline" size="sm" className="h-8 text-xs px-2.5">
-                            <Eye className="w-3.5 h-3.5 mr-1 text-slate-500" /> Detail / Edit
+                          <Button variant="outline" size="sm" className="shadow-none">
+                            <Eye className="w-3.5 h-3.5" />
+                            Detail
                           </Button>
                         </Link>
                       </div>
@@ -200,7 +194,7 @@ export default function AgendaAccordionList({ groups }: { groups: AgendaGroup[] 
                 </div>
               </div>
             )}
-          </Card>
+          </div>
         );
       })}
     </div>

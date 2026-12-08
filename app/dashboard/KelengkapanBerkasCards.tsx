@@ -1,9 +1,9 @@
 "use client";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowUpRight, CheckCircle2, AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SectionCard } from "@/components/shared";
 
 interface KelengkapanStatProps {
   title: string;
@@ -52,98 +52,96 @@ function ProgressCircleCard({
       : "bg-slate-50 text-slate-600 border-slate-200";
 
   return (
-    <Card className="border-slate-200/60 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] flex flex-col overflow-hidden py-0 gap-0">
-      <CardHeader className="pt-3 pb-3 sm:pt-4 sm:pb-4 bg-slate-50 border-b border-slate-100">
-        <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold text-slate-900">
-          {title}
-        </CardTitle>
-        <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal">
-          {description}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="flex-1 flex flex-col justify-between pt-4 pb-4 sm:pt-5 sm:pb-5 px-4 sm:px-6">
-        <div className="flex flex-col sm:flex-row items-center gap-5 sm:gap-6">
-          {/* Circular Gauge */}
-          <div className="relative w-28 h-28 shrink-0 flex items-center justify-center">
-            <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="transparent"
-                stroke="currentColor"
-                strokeWidth="8"
-                className="text-slate-100"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="38"
-                fill="transparent"
-                stroke="currentColor"
-                strokeWidth="8"
-                strokeDasharray={238.76}
-                strokeDashoffset={238.76 - (238.76 * safePercent) / 100}
-                strokeLinecap="round"
-                className={`${strokeColorClass} transition-all duration-1000 ease-out`}
-              />
-            </svg>
-            <div className="absolute flex flex-col items-center justify-center text-center">
-              <span className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-                {safePercent.toFixed(0)}%
-              </span>
-              <span className="text-[9px] text-slate-500 font-medium uppercase tracking-wider">
-                Lengkap
-              </span>
-            </div>
-          </div>
-
-          {/* Breakdown Stats */}
-          <div className="flex-1 w-full space-y-2">
-            <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50/70 border border-slate-100 text-xs">
-              <span className="text-slate-600 flex items-center gap-1.5 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                {completedLabel}
-              </span>
-              <span className="font-bold text-slate-900">
-                {completedCount} <span className="font-normal text-slate-500 text-[11px]">{unitLabel}</span>
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between p-2 rounded-lg bg-slate-50/70 border border-slate-100 text-xs">
-              <span className="text-slate-600 flex items-center gap-1.5 font-medium">
-                <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                {pendingLabel}
-              </span>
-              <span className="font-bold text-slate-900">
-                {pendingCount} <span className="font-normal text-slate-500 text-[11px]">{unitLabel}</span>
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between pt-1 px-1 text-xs text-slate-500">
-              <span>Total Keseluruhan</span>
-              <span className="font-semibold text-slate-700">
-                {totalCount} {unitLabel}
-              </span>
-            </div>
+    <SectionCard
+      title={title}
+      description={description}
+      contentClassName="flex-1 flex flex-col justify-between"
+      footer={
+        <Link href={actionHref} className="block">
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full justify-center group text-muted-foreground hover:text-foreground"
+          >
+            <span>{actionText}</span>
+            <ArrowUpRight className="size-3.5 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </Button>
+        </Link>
+      }
+    >
+      <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
+        {/* Circular Gauge */}
+        <div className="relative size-24 shrink-0 flex items-center justify-center">
+          <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
+            <circle
+              cx="50"
+              cy="50"
+              r="38"
+              fill="transparent"
+              stroke="currentColor"
+              strokeWidth="8"
+              className="text-muted"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r="38"
+              fill="transparent"
+              stroke="currentColor"
+              strokeWidth="8"
+              strokeDasharray={238.76}
+              strokeDashoffset={238.76 - (238.76 * safePercent) / 100}
+              strokeLinecap="round"
+              className={`${strokeColorClass} transition-all duration-700 ease-out`}
+            />
+          </svg>
+          <div className="absolute flex flex-col items-center justify-center text-center">
+            <span className="text-lg sm:text-xl font-bold text-foreground tracking-tight tabular-nums">
+              {safePercent.toFixed(0)}%
+            </span>
+            <span className="text-[9px] text-muted-foreground font-medium uppercase tracking-wider">
+              Lengkap
+            </span>
           </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-slate-100">
-          <Link href={actionHref}>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full text-slate-600 hover:text-slate-900 hover:bg-slate-50 h-8 text-xs font-medium justify-center group"
-            >
-              <span>{actionText}</span>
-              <ArrowUpRight className="w-3.5 h-3.5 ml-1.5 text-slate-400 group-hover:text-slate-700 transition-colors" />
-            </Button>
-          </Link>
+        {/* Breakdown Stats */}
+        <div className="flex-1 w-full space-y-1.5">
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/50 text-xs">
+            <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+              <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
+              {completedLabel}
+            </span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {completedCount}{" "}
+              <span className="font-normal text-muted-foreground text-[11px]">
+                {unitLabel}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/50 text-xs">
+            <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
+              <AlertCircle className="size-3.5 text-amber-500 shrink-0" />
+              {pendingLabel}
+            </span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {pendingCount}{" "}
+              <span className="font-normal text-muted-foreground text-[11px]">
+                {unitLabel}
+              </span>
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between pt-1 px-1 text-xs text-muted-foreground">
+            <span>Total Keseluruhan</span>
+            <span className="font-semibold text-foreground tabular-nums">
+              {totalCount} {unitLabel}
+            </span>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </SectionCard>
   );
 }
 

@@ -3,19 +3,11 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Combobox } from "@/components/ui/combobox";
+import { BaseModal, StatusBadge } from "@/components/shared";
 import {
   Copy,
   Loader2,
@@ -24,7 +16,6 @@ import {
   Receipt,
   Wallet,
   AlertCircle,
-  CheckCircle2,
 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import {
@@ -243,155 +234,20 @@ export default function SpjDuplicateModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && !submitting && onClose()}>
-      <DialogContent className="max-w-xl w-full p-0 overflow-hidden bg-white rounded-xl shadow-2xl border-slate-200">
-        {/* Header Modal */}
-        <DialogHeader className="p-5 pb-4 bg-slate-50/80 border-b border-slate-200/80">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 border border-blue-200/60 shadow-xs">
-              <Copy className="w-5 h-5" />
-            </div>
-            <div className="space-y-0.5">
-              <DialogTitle className="text-base font-bold text-slate-900">
-                Konfirmasi Duplikat SPJ
-              </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500">
-                Tentukan perihal dan pastikan mata anggaran sebelum menyalin seluruh data SPJ.
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* Body Modal */}
-        <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-          {/* Ringkasan SPJ Asli */}
-          <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200/70 text-xs">
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                Jenis Transaksi
-              </span>
-              <div className="mt-1 flex items-center gap-1.5">
-                <Receipt className="w-3.5 h-3.5 text-slate-400" />
-                <Badge variant="outline" className="font-semibold text-slate-700 bg-white">
-                  {getJenisLabel(jenisSpj)}
-                </Badge>
-              </div>
-            </div>
-            <div>
-              <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                Total Biaya Pengeluaran
-              </span>
-              <div className="mt-1 flex items-center gap-1.5">
-                <Wallet className="w-3.5 h-3.5 text-indigo-500" />
-                <span className="font-mono font-bold text-sm text-slate-900">
-                  {formatCurrency(totalPengeluaran)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Form Input Perihal */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label className="text-xs font-bold text-slate-700">
-                Perihal SPJ Baru <span className="text-rose-500">*</span>
-              </Label>
-              <span className="text-[10px] text-slate-400">
-                Bebas tulisan &quot;(Salinan)&quot;
-              </span>
-            </div>
-            <Textarea
-              value={perihal}
-              onChange={(e) => setPerihal(e.target.value)}
-              placeholder="Contoh: Perjalanan dinas koordinasi perencanaan..."
-              className="text-xs min-h-[70px] resize-y bg-white border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              disabled={submitting || loadingContext}
-            />
-            <p className="text-[11px] text-slate-500">
-              Sesuaikan narasi perihal agar sesuai dengan agenda atau transaksi baru.
-            </p>
-          </div>
-
-          {/* Form Pemilihan Mata Anggaran */}
-          <div className="space-y-1.5">
-            <Label className="text-xs font-bold text-slate-700">
-              Mata Anggaran / Sumber Dana <span className="text-rose-500">*</span>
-            </Label>
-            {loadingContext ? (
-              <div className="h-10 bg-slate-100 rounded-md animate-pulse flex items-center px-3 text-xs text-slate-400">
-                <Loader2 className="w-3.5 h-3.5 animate-spin mr-2" />
-                Memuat daftar rekening belanja...
-              </div>
-            ) : (
-              <Combobox
-                options={comboboxOptions}
-                value={selectedRekeningId}
-                onChange={setSelectedRekeningId}
-                placeholder="Pilih Mata Anggaran (Kode Rekening)..."
-                emptyText="Mata anggaran tidak ditemukan."
-                className="w-full text-xs"
-              />
-            )}
-
-            {/* Info Rincian Rekening Terpilih */}
-            {selectedRekening && (
-              <div className="mt-2 p-2.5 bg-slate-50/80 rounded-md border border-slate-200/80 space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600 flex items-center gap-1">
-                    <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                    Sub-Kegiatan:
-                  </span>
-                  <span className="font-semibold text-slate-800 text-right max-w-[280px] truncate">
-                    {selectedRekening.subKegiatanJudul}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-200/50">
-                  <span className="text-slate-600">Sisa Pagu Rekening:</span>
-                  <span
-                    className={`font-mono font-bold ${
-                      isSaldoCukup ? "text-emerald-700" : "text-rose-600"
-                    }`}
-                  >
-                    {formatCurrency(selectedRekening.sisaSaldo)}
-                  </span>
-                </div>
-
-                {!isSaldoCukup && (
-                  <div className="mt-1 flex items-start gap-1.5 text-[11px] text-rose-700 font-semibold bg-rose-50 p-1.5 rounded border border-rose-200">
-                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5 text-rose-600" />
-                    <span>
-                      Sisa pagu pada rekening ini tidak mencukupi untuk membiayai total pengeluaran SPJ (
-                      {formatCurrency(totalPengeluaran)}). Silakan pilih rekening lain.
-                    </span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* WARNING BOX SINGKAT (Sesuai Permintaan Spesifik) */}
-          <div className="bg-amber-50/90 border border-amber-200/90 rounded-lg p-3 text-amber-950 text-xs flex items-start gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <div className="space-y-0.5">
-              <p className="font-bold text-amber-950">Perhatian Mata Anggaran Sebelum Duplikat</p>
-              <p className="text-amber-900/90 leading-relaxed text-[11px]">
-                Pastikan mata anggaran yang dipilih sudah sesuai dengan sub kegiatan belanja yang semestinya.
-                Saldo pagu pada rekening tersebut akan otomatis terpotong sebesar{" "}
-                <strong>{formatCurrency(totalPengeluaran)}</strong> setelah Anda menyalin SPJ ini.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer Modal */}
-        <DialogFooter className="p-4 bg-slate-50 border-t border-slate-200 flex flex-row items-center justify-end gap-2">
+    <BaseModal
+      open={isOpen}
+      onOpenChange={(open) => !open && !submitting && onClose()}
+      title="Konfirmasi Duplikat SPJ"
+      description="Tentukan perihal dan pastikan mata anggaran sebelum menyalin seluruh data SPJ."
+      size="md"
+      footer={
+        <>
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={onClose}
             disabled={submitting}
-            className="text-xs"
           >
             Batal
           </Button>
@@ -399,23 +255,141 @@ export default function SpjDuplicateModal({
             type="button"
             size="sm"
             onClick={handleConfirmDuplicate}
-            disabled={submitting || loadingContext || !isSaldoCukup || !perihal.trim() || !selectedRekeningId}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-xs"
+            disabled={
+              submitting ||
+              loadingContext ||
+              !isSaldoCukup ||
+              !perihal.trim() ||
+              !selectedRekeningId
+            }
           >
             {submitting ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
-                Menduplikasi SPJ...
-              </>
+              <Loader2 className="size-3.5 animate-spin" />
             ) : (
-              <>
-                <Copy className="w-3.5 h-3.5 mr-1.5" />
-                Duplikat SPJ Sekarang
-              </>
+              <Copy className="size-3.5" />
             )}
+            {submitting ? "Menyalin..." : "Duplikat"}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {/* Ringkasan SPJ Asli */}
+        <div className="grid grid-cols-2 gap-3 p-3 bg-muted/40 rounded-lg border border-border/60 text-xs">
+          <div>
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Jenis Transaksi
+            </span>
+            <div className="mt-1 flex items-center gap-1.5">
+              <Receipt className="size-3.5 text-muted-foreground shrink-0" />
+              <StatusBadge tone="primary">{getJenisLabel(jenisSpj)}</StatusBadge>
+            </div>
+          </div>
+          <div>
+            <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+              Total Biaya
+            </span>
+            <div className="mt-1 flex items-center gap-1.5">
+              <Wallet className="size-3.5 text-primary shrink-0" />
+              <span className="font-bold text-sm text-foreground tabular-nums">
+                {formatCurrency(totalPengeluaran)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Form Input Perihal */}
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-xs font-medium text-foreground">
+              Perihal SPJ Baru <span className="text-destructive">*</span>
+            </Label>
+            <span className="text-[10px] text-muted-foreground">
+              Bebas tulisan &quot;(Salinan)&quot;
+            </span>
+          </div>
+          <Textarea
+            value={perihal}
+            onChange={(e) => setPerihal(e.target.value)}
+            placeholder="Contoh: Perjalanan dinas koordinasi perencanaan..."
+            className="text-xs min-h-[70px] resize-y bg-card border-input shadow-none"
+            disabled={submitting || loadingContext}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Sesuaikan narasi perihal agar sesuai dengan agenda atau transaksi baru.
+          </p>
+        </div>
+
+        {/* Form Pemilihan Mata Anggaran */}
+        <div className="space-y-1.5">
+          <Label className="text-xs font-medium text-foreground">
+            Mata Anggaran / Sumber Dana <span className="text-destructive">*</span>
+          </Label>
+          {loadingContext ? (
+            <div className="h-9 bg-muted/60 rounded-lg animate-pulse flex items-center px-3 text-xs text-muted-foreground">
+              <Loader2 className="size-3.5 animate-spin mr-2" />
+              Memuat daftar rekening belanja...
+            </div>
+          ) : (
+            <Combobox
+              options={comboboxOptions}
+              value={selectedRekeningId}
+              onChange={setSelectedRekeningId}
+              placeholder="Pilih Mata Anggaran (Kode Rekening)..."
+              emptyText="Mata anggaran tidak ditemukan."
+            />
+          )}
+
+          {/* Info Rincian Rekening Terpilih */}
+          {selectedRekening && (
+            <div className="mt-2 p-2.5 bg-muted/40 rounded-lg border border-border/60 space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted-foreground flex items-center gap-1 shrink-0">
+                  <Building2 className="size-3.5" />
+                  Sub-Kegiatan:
+                </span>
+                <span className="font-medium text-foreground text-right truncate">
+                  {selectedRekening.subKegiatanJudul}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs pt-1.5 border-t border-border/50">
+                <span className="text-muted-foreground">Sisa Pagu:</span>
+                <span
+                  className={`font-bold tabular-nums ${
+                    isSaldoCukup
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : "text-destructive"
+                  }`}
+                >
+                  {formatCurrency(selectedRekening.sisaSaldo)}
+                </span>
+              </div>
+
+              {!isSaldoCukup && (
+                <div className="flex items-start gap-1.5 text-[11px] text-destructive font-medium bg-destructive/10 p-2 rounded-md border border-destructive/20">
+                  <AlertCircle className="size-3.5 shrink-0 mt-0.5" />
+                  <span>
+                    Sisa pagu rekening ini tidak mencukupi untuk total pengeluaran SPJ (
+                    {formatCurrency(totalPengeluaran)}). Pilih rekening lain.
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Warning Box */}
+        <div className="bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 text-amber-900 dark:text-amber-300 text-xs flex items-start gap-2.5">
+          <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">Perhatian Mata Anggaran</p>
+            <p className="opacity-90 leading-relaxed text-[11px]">
+              Pastikan mata anggaran sudah sesuai. Saldo pagu rekening akan otomatis terpotong sebesar{" "}
+              <strong className="tabular-nums">{formatCurrency(totalPengeluaran)}</strong> setelah duplikasi.
+            </p>
+          </div>
+        </div>
+      </div>
+    </BaseModal>
   );
 }

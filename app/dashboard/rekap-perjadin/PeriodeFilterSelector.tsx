@@ -2,6 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { CalendarRange, Calendar } from "lucide-react";
+import { CompactSelect } from "@/components/shared";
 import { NAMA_BULAN } from "./constants";
 
 export default function PeriodeFilterSelector({
@@ -38,39 +39,21 @@ export default function PeriodeFilterSelector({
   };
 
   return (
-    <div className="inline-flex items-center bg-white border border-slate-200/90 rounded-lg p-0.5 shadow-none divide-x divide-slate-200">
-      {/* Selector Tahun */}
-      <div className="flex items-center gap-1.5 px-2.5 py-1">
-        <CalendarRange className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <span className="text-[11px] font-medium text-slate-400 hidden sm:inline">TA</span>
-        <select
-          value={currentTahun}
-          onChange={handleTahunChange}
-          className="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer py-0.5 pr-1"
-        >
-          {tahunList.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Selector Bulan */}
-      <div className="flex items-center gap-1.5 px-2.5 py-1">
-        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-        <select
-          value={currentBulan}
-          onChange={handleBulanChange}
-          className="text-xs font-semibold text-slate-800 bg-transparent focus:outline-none cursor-pointer py-0.5 pr-1 max-w-[170px] sm:max-w-none truncate"
-        >
-          {NAMA_BULAN.map((b) => (
-            <option key={b.value} value={b.value}>
-              {b.label}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="flex items-center gap-1.5">
+      <CompactSelect
+        aria-label="Pilih Tahun Anggaran"
+        icon={<CalendarRange />}
+        value={currentTahun}
+        onChange={handleTahunChange}
+        options={tahunList.map((t) => ({ value: t, label: `TA ${t}` }))}
+      />
+      <CompactSelect
+        aria-label="Pilih Bulan"
+        icon={<Calendar />}
+        value={currentBulan}
+        onChange={handleBulanChange}
+        options={NAMA_BULAN}
+      />
     </div>
   );
 }

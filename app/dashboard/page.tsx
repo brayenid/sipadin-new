@@ -5,13 +5,22 @@ import {
   TrendingDown,
   Wallet,
   ClipboardList,
+  Plus,
+  Eye,
+  ArrowUpRight,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Eye } from "lucide-react";
+import {
+  PageShell,
+  PageHeader,
+  SummaryGrid,
+  SummaryCard,
+  SectionCard,
+  StatusBadge,
+  EmptyState,
+} from "@/components/shared";
 import { prisma } from "@/lib/prisma";
 import { formatCurrency } from "@/lib/utils";
 import { formatWita } from "@/lib/date-utils";
@@ -235,47 +244,64 @@ export default async function DashboardPage() {
     return formatWita(spj.tanggalSpj, 'dd MMMM yyyy');
   };
 
-  return (
-    <div className="p-4 pb-20 sm:p-8 space-y-4">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl font-extrabold sm:text-2xl sm:font-bold tracking-tight text-slate-900">Ikhtisar Dashboard</h1>
-        <p className="text-xs font-medium sm:text-sm sm:font-normal text-slate-500 mt-1">
-          Pantau ringkasan anggaran dan progres penyelesaian Surat Pertanggungjawaban (SPJ).
-        </p>
-      </div>
+  const getJenisBadge = (jenis: string) => {
+    if (jenis === "PERJADIN") {
+      return <StatusBadge tone="primary">Perjalanan Dinas</StatusBadge>;
+    }
+    if (jenis === "MAKAN_MINUM") {
+      return <StatusBadge tone="warning">Makan/Minum & ATK</StatusBadge>;
+    }
+    return <StatusBadge tone="info">Honorarium</StatusBadge>;
+  };
 
-      {/* Stat cards */}
-      <div className="flex overflow-x-auto flex-nowrap gap-3 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-        <StatCard
+  return (
+    <PageShell>
+      {/* Header */}
+      <PageHeader
+        title="Ikhtisar Dashboard"
+        description="Pantau ringkasan anggaran dan progres penyelesaian Surat Pertanggungjawaban (SPJ)."
+        badge={<StatusBadge tone="primary">TA {activeTahunString}</StatusBadge>}
+        actions={
+          <Link href="/dashboard/spj/buat">
+            <Button size="sm">
+              <Plus className="size-3.5" />
+              Buat SPJ
+            </Button>
+          </Link>
+        }
+      />
+
+      {/* Summary Grid: 2x2 di mobile, 4 kolom di desktop */}
+      <SummaryGrid columns={4}>
+        <SummaryCard
           title="Total SPJ"
           value={totalSpjCount.toString()}
-          description={`TA ${activeTahunString}`}
-          icon={<ClipboardList className="w-4 h-4 text-indigo-500" />}
-          className="min-w-[65vw] max-w-[280px] sm:min-w-0 sm:max-w-none flex-shrink-0 snap-center"
+          subtitle={`TA ${activeTahunString}`}
+          icon={<ClipboardList />}
+          tone="primary"
         />
-        <StatCard
+        <SummaryCard
           title="Total Pagu"
-          value={`${formatCurrency(totalPagu.toString())}`}
-          description={`TA ${activeTahunString}`}
-          icon={<FileText className="w-4 h-4 text-indigo-500" />}
-          className="min-w-[65vw] max-w-[280px] sm:min-w-0 sm:max-w-none flex-shrink-0 snap-center"
+          value={formatCurrency(totalPagu.toString())}
+          subtitle={`TA ${activeTahunString}`}
+          icon={<FileText />}
+          tone="primary"
         />
-        <StatCard
+        <SummaryCard
           title="Total Pengeluaran"
-          value={`${formatCurrency(totalPengeluaran.toString())}`}
-          description={`TA ${activeTahunString}`}
-          icon={<TrendingDown className="w-4 h-4 text-rose-500" />}
-          className="min-w-[65vw] max-w-[280px] sm:min-w-0 sm:max-w-none flex-shrink-0 snap-center"
+          value={formatCurrency(totalPengeluaran.toString())}
+          subtitle={`TA ${activeTahunString}`}
+          icon={<TrendingDown />}
+          tone="rose"
         />
-        <StatCard
+        <SummaryCard
           title="Sisa Saldo"
-          value={`${formatCurrency(totalSisaSaldo.toString())}`}
-          description={`TA ${activeTahunString}`}
-          icon={<Wallet className="w-4 h-4 text-emerald-500" />}
-          className="min-w-[65vw] max-w-[280px] sm:min-w-0 sm:max-w-none flex-shrink-0 snap-center"
+          value={formatCurrency(totalSisaSaldo.toString())}
+          subtitle={`TA ${activeTahunString}`}
+          icon={<Wallet />}
+          tone="emerald"
         />
-      </div>
+      </SummaryGrid>
 
       {/* Baris Kelengkapan Data Dukung & Bukti Scan (URL Drive) */}
       <KelengkapanBerkasCards
@@ -296,228 +322,233 @@ export default async function DashboardPage() {
 
       {/* Baris Kedua: SPJ Per Jenis, Naskah Dinas & Rekap Perjadin */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
-        
         {/* Grafik SPJ Per Jenis (2 Kolom) */}
-        <Card className="border-slate-200/60 lg:col-span-2 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] overflow-hidden py-0 gap-0">
-          <CardHeader className="pt-3 pb-3 sm:pt-4 sm:pb-4 bg-slate-50 border-b border-slate-100">
-            <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Distribusi Pengeluaran</CardTitle>
-            <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal">Berdasarkan jenis SPJ sepanjang TA {activeTahunString}.</CardDescription>
-          </CardHeader>
-          <CardContent className="pt-4 pb-3 sm:pt-5 sm:pb-4">
-            <div className="space-y-2">
-              {spjPerJenis.length === 0 && <p className="text-xs text-slate-400">Belum ada data pengeluaran.</p>}
-              {spjPerJenis.map((item, i) => {
-                const percentage = maxTotalSpjJenis > BigInt(0) 
-                  ? Number((item.total * BigInt(100)) / maxTotalSpjJenis) 
+        <SectionCard
+          title="Distribusi Pengeluaran"
+          description={`Berdasarkan jenis SPJ sepanjang TA ${activeTahunString}.`}
+          className="lg:col-span-2"
+        >
+          <div className="space-y-2.5">
+            {spjPerJenis.length === 0 && (
+              <p className="text-xs text-muted-foreground">Belum ada data pengeluaran.</p>
+            )}
+            {spjPerJenis.map((item, i) => {
+              const percentage =
+                maxTotalSpjJenis > BigInt(0)
+                  ? Number((item.total * BigInt(100)) / maxTotalSpjJenis)
                   : 0;
-                
-                return (
-                  <div key={i} className="flex items-center gap-3 text-xs">
-                    <div className="w-24 text-slate-600 font-medium truncate" title={formatEnumName(item.jenis)}>
-                      {formatEnumName(item.jenis)}
-                    </div>
-                    <div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden relative">
-                      <div 
-                        className="h-full bg-indigo-500 rounded-full transition-all duration-500"
-                        style={{ width: `${percentage}%` }}
-                      />
-                    </div>
-                    <div className="w-24 text-right text-slate-700 font-semibold whitespace-nowrap">
-                      {formatCurrency(item.total.toString())}
-                    </div>
+
+              return (
+                <div key={i} className="flex items-center gap-3 text-xs">
+                  <div
+                    className="w-24 sm:w-28 text-muted-foreground font-medium truncate shrink-0"
+                    title={formatEnumName(item.jenis)}
+                  >
+                    {formatEnumName(item.jenis)}
                   </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+                  <div className="flex-1 h-3 bg-muted rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-primary rounded-full transition-all duration-500"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                  <div className="w-24 text-right text-foreground font-semibold whitespace-nowrap tabular-nums shrink-0">
+                    {formatCurrency(item.total.toString())}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </SectionCard>
 
         {/* Naskah Dinas Summary (1 Kolom) */}
-        <Card className="border-slate-200/60 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] flex flex-col overflow-hidden py-0 gap-0">
-          <CardHeader className="pt-3 pb-3 sm:pt-4 sm:pb-4 bg-slate-50 border-b border-slate-100">
-            <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Naskah Dinas</CardTitle>
-            <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal">Dokumen yang telah dibuat.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 flex flex-col pt-4 pb-3 sm:pt-5 sm:pb-4">
-            <div className="mb-4">
-              <p className="text-3xl font-bold text-slate-900 tracking-tight">{totalNaskah}</p>
-              <p className="text-xs font-medium text-slate-500">Total Keseluruhan</p>
-            </div>
-            
-            <div className="overflow-y-auto max-h-48 space-y-1.5 flex-1 pr-0.5">
-              {naskahDinasGrouped.length === 0 ? (
-                <p className="text-xs text-slate-400">Belum ada naskah dinas.</p>
-              ) : (
-                naskahDinasGrouped.map((group, idx) => (
-                  <div key={idx} className="flex justify-between items-center px-2 py-1.5 rounded bg-slate-50 border border-slate-100">
-                    <span className="text-xs font-medium text-slate-600 truncate" title={formatEnumName(group.jenisNaskah)}>
-                      {formatEnumName(group.jenisNaskah)}
-                    </span>
-                    <Badge variant="secondary" className="bg-white text-xs font-bold text-slate-700 border-slate-200 ml-2 px-1.5 py-0">
-                      {group._count._all}
-                    </Badge>
-                  </div>
-                ))
-              )}
-            </div>
-            
-            <div className="mt-4 pt-3 border-t border-slate-100">
-               <Link href="/dashboard/naskah-dinas">
-                <Button variant="outline" size="sm" className="w-full text-slate-600 h-8 text-xs">
-                  Kelola Naskah Dinas
-                </Button>
-               </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard
+          title="Naskah Dinas"
+          description="Dokumen yang telah dibuat."
+          contentClassName="flex-1 flex flex-col"
+          footer={
+            <Link href="/dashboard/naskah-dinas" className="block">
+              <Button variant="outline" size="sm" className="w-full text-muted-foreground hover:text-foreground">
+                Kelola Naskah Dinas
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            </Link>
+          }
+        >
+          <div className="mb-3">
+            <p className="text-2xl font-bold text-foreground tracking-tight tabular-nums">{totalNaskah}</p>
+            <p className="text-[11px] font-medium text-muted-foreground">Total Keseluruhan</p>
+          </div>
+
+          <div className="overflow-y-auto max-h-44 space-y-1.5 flex-1 pr-0.5">
+            {naskahDinasGrouped.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Belum ada naskah dinas.</p>
+            ) : (
+              naskahDinasGrouped.map((group, idx) => (
+                <div
+                  key={idx}
+                  className="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/50"
+                >
+                  <span
+                    className="text-xs font-medium text-muted-foreground truncate"
+                    title={formatEnumName(group.jenisNaskah)}
+                  >
+                    {formatEnumName(group.jenisNaskah)}
+                  </span>
+                  <StatusBadge tone="neutral" className="ml-2 tabular-nums">
+                    {group._count._all}
+                  </StatusBadge>
+                </div>
+              ))
+            )}
+          </div>
+        </SectionCard>
 
         {/* Rekap Perjadin Summary (1 Kolom) */}
-        <Card className="border-slate-200/60 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] flex flex-col overflow-hidden py-0 gap-0">
-          <CardHeader className="pt-3 pb-3 sm:pt-4 sm:pb-4 bg-slate-50 border-b border-slate-100">
-            <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Rekap Perjadin</CardTitle>
-            <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal">Seluruh pegawai Perjadin TA {activeTahunString}.</CardDescription>
-          </CardHeader>
-          <CardContent className="flex-1 flex flex-col pt-4 pb-3 sm:pt-5 sm:pb-4">
-            <div className="overflow-y-auto max-h-48 space-y-1.5 flex-1 pr-0.5">
-              {rekapPerjadin.length === 0 ? (
-                <p className="text-xs text-slate-400">Belum ada rekap perjalanan dinas.</p>
-              ) : (
-                rekapPerjadin.map((item, idx) => (
-                  <div key={idx} className="flex justify-between items-center px-2 py-1.5 rounded bg-slate-50 border border-slate-100">
-                    <span className="text-xs font-medium text-slate-600 truncate" title={item.pegawai?.nama}>
-                      {item.pegawai?.nama || 'Unknown'}
-                    </span>
-                    <Badge variant="secondary" className="bg-indigo-50 text-indigo-700 text-xs font-bold border-indigo-100 ml-2 px-1.5 py-0 shrink-0">
-                      {item.count}x
-                    </Badge>
-                  </div>
-                ))
-              )}
-            </div>
-            
-            <div className="mt-4 pt-3 border-t border-slate-100">
-               <Link href="/dashboard/rekap-perjadin">
-                <Button variant="outline" size="sm" className="w-full text-slate-600 h-8 text-xs">
-                  Lihat Semua
-                </Button>
-               </Link>
-            </div>
-          </CardContent>
-        </Card>
+        <SectionCard
+          title="Rekap Perjadin"
+          description={`Seluruh pegawai Perjadin TA ${activeTahunString}.`}
+          contentClassName="flex-1 flex flex-col"
+          footer={
+            <Link href="/dashboard/rekap-perjadin" className="block">
+              <Button variant="outline" size="sm" className="w-full text-muted-foreground hover:text-foreground">
+                Lihat Semua
+                <ArrowUpRight className="size-3.5" />
+              </Button>
+            </Link>
+          }
+        >
+          <div className="overflow-y-auto max-h-52 space-y-1.5 flex-1 pr-0.5">
+            {rekapPerjadin.length === 0 ? (
+              <p className="text-xs text-muted-foreground">Belum ada rekap perjalanan dinas.</p>
+            ) : (
+              rekapPerjadin.map((item, idx) => (
+                <div
+                  key={idx}
+                  className="flex justify-between items-center px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/50"
+                >
+                  <span
+                    className="text-xs font-medium text-muted-foreground truncate"
+                    title={item.pegawai?.nama}
+                  >
+                    {item.pegawai?.nama || "Unknown"}
+                  </span>
+                  <StatusBadge tone="primary" className="ml-2 tabular-nums shrink-0">
+                    {item.count}x
+                  </StatusBadge>
+                </div>
+              ))
+            )}
+          </div>
+        </SectionCard>
       </div>
 
       {/* Baris Ketiga: Serapan Anggaran & SPJ Terbaru */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         {/* Serapan Anggaran */}
-        <SerapanAnggaranCard 
+        <SerapanAnggaranCard
           tahunList={recentTahunList}
           initialData={initialSerapanData}
         />
 
         {/* Recent SPJs */}
-        <Card className="border-slate-200/60 lg:col-span-2 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] overflow-hidden py-0 gap-0">
-          <CardHeader className="pt-4 pb-4 sm:pt-5 sm:pb-5 bg-slate-50 border-b border-slate-100">
-            <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">SPJ Terbaru</CardTitle>
-            <CardDescription className="text-[10px] font-medium sm:text-xs sm:font-normal">Daftar Surat Pertanggungjawaban yang terakhir kali dibuat.</CardDescription>
-          </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-slate-50 border-t border-slate-200/60">
-                <TableRow>
-                  <TableHead>Tanggal</TableHead>
-                  <TableHead>Jenis</TableHead>
-                  <TableHead>Perihal</TableHead>
-                  <TableHead className="text-right">Total Pengeluaran</TableHead>
-                  <TableHead className="w-[50px]"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recentSpjs.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="h-24 text-center text-slate-500">
-                      Belum ada SPJ yang dibuat.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  recentSpjs.map((spj) => (
-                    <TableRow key={spj.id}>
-                      <TableCell className="font-medium whitespace-nowrap">
-                        {renderTanggalRange(spj)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={
-                          spj.jenisSpj === 'PERJADIN' ? 'bg-indigo-50 text-indigo-700 border-indigo-200/60' :
-                          spj.jenisSpj === 'MAKAN_MINUM' ? 'bg-amber-50 text-amber-700 border-amber-200/60' :
-                          'bg-purple-50 text-purple-700 border-purple-200/60'
-                        }>
-                          {spj.jenisSpj === 'PERJADIN' ? 'Perjalanan Dinas' : 
-                           spj.jenisSpj === 'MAKAN_MINUM' ? 'Makan/Minum Rapat & ATK' : 'Honorarium'}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="max-w-[300px] truncate" title={spj.perihal || "-"}>
-                        {spj.perihal || "-"}
-                      </TableCell>
-                      <TableCell className="text-right font-medium">
-                        {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(spj.totalPengeluaran))}
-                      </TableCell>
-                      <TableCell>
-                        <Link href={`/dashboard/spj/${spj.id}`}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-indigo-600">
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          {recentSpjs.length > 0 && (
-            <div className="p-4 border-t border-slate-100 flex justify-center">
+        <SectionCard
+          title="SPJ Terbaru"
+          description="Daftar Surat Pertanggungjawaban yang terakhir kali dibuat."
+          className="lg:col-span-2"
+          noPadding
+          actions={
+            recentSpjs.length > 0 ? (
               <Link href="/dashboard/spj">
-                <Button variant="outline" size="sm" className="text-slate-500">Lihat Semua SPJ</Button>
+                <Button variant="outline" size="xs">
+                  Lihat Semua
+                </Button>
               </Link>
-            </div>
+            ) : undefined
+          }
+        >
+          {recentSpjs.length === 0 ? (
+            <EmptyState
+              title="Belum ada SPJ"
+              description="Surat Pertanggungjawaban yang baru dibuat akan muncul di sini."
+            />
+          ) : (
+            <>
+              {/* Desktop: Fixed Anti-Melar Table */}
+              <div className="hidden md:block w-full">
+                <Table className="table-fixed w-full">
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="w-28">Tanggal</TableHead>
+                      <TableHead className="w-36">Jenis</TableHead>
+                      <TableHead>Perihal</TableHead>
+                      <TableHead className="w-32 text-right">Total</TableHead>
+                      <TableHead className="w-11 text-right"></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {recentSpjs.map((spj) => (
+                      <TableRow key={spj.id}>
+                        <TableCell className="font-medium whitespace-nowrap tabular-nums text-xs text-muted-foreground">
+                          {renderTanggalRange(spj)}
+                        </TableCell>
+                        <TableCell>{getJenisBadge(spj.jenisSpj)}</TableCell>
+                        <TableCell>
+                          <p className="line-clamp-2 text-[13px] text-foreground" title={spj.perihal || "-"}>
+                            {spj.perihal || "-"}
+                          </p>
+                        </TableCell>
+                        <TableCell className="text-right font-semibold whitespace-nowrap tabular-nums">
+                          {formatCurrency(spj.totalPengeluaran.toString())}
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Link href={`/dashboard/spj/${spj.id}`} aria-label="Lihat detail SPJ">
+                            <Button variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-primary">
+                              <Eye className="size-4" />
+                            </Button>
+                          </Link>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile: Compact List Cards */}
+              <div className="md:hidden divide-y divide-border/60">
+                {recentSpjs.map((spj) => (
+                  <Link
+                    key={spj.id}
+                    href={`/dashboard/spj/${spj.id}`}
+                    className="block p-3 active:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      {getJenisBadge(spj.jenisSpj)}
+                      <span className="text-[11px] text-muted-foreground tabular-nums">
+                        {renderTanggalRange(spj)}
+                      </span>
+                    </div>
+                    <p className="text-xs font-medium text-foreground line-clamp-2">
+                      {spj.perihal || "-"}
+                    </p>
+                    <div className="mt-1.5 flex items-center justify-between">
+                      <span className="text-xs font-bold text-foreground tabular-nums">
+                        {formatCurrency(spj.totalPengeluaran.toString())}
+                      </span>
+                      <span className="text-[11px] text-primary font-medium inline-flex items-center gap-0.5">
+                        Detail <ArrowUpRight className="size-3" />
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </>
           )}
-        </CardContent>
-        </Card>
+        </SectionCard>
       </div>
 
       {/* Floating Bottom Menu for Mobile */}
       <MobileBottomNav />
-    </div>
-  );
-}
-
-function StatCard({
-  title,
-  value,
-  description,
-  icon,
-  className,
-}: {
-  title: string;
-  value: string;
-  description: string;
-  icon: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <Card className={`border-slate-200/60 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] py-0 ${className || ""}`}>
-      <CardContent className="pt-3 pb-3 sm:pt-4 sm:pb-4">
-        <div className="flex items-center justify-between">
-          <p className="text-xs sm:text-sm font-medium text-slate-500">{title}</p>
-          <div className="p-1.5 sm:p-2 bg-slate-50 rounded-lg border border-slate-100">
-            {icon}
-          </div>
-        </div>
-        <div className="mt-3 sm:mt-4">
-          <p className="text-xl font-extrabold sm:text-2xl sm:font-bold text-slate-900 tracking-tight">{value}</p>
-          <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">{description}</p>
-        </div>
-      </CardContent>
-    </Card>
+    </PageShell>
   );
 }

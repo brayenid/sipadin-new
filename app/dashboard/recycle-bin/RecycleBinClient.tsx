@@ -1,302 +1,325 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Trash2, RotateCcw, AlertCircle, FileText, ChevronLeft, Loader2 } from "lucide-react";
+import { Trash2, RotateCcw, Loader2, FileText } from "lucide-react";
 import { restoreSpjTransaction, permanentDeleteSpj } from "@/app/actions/spj";
 import { restoreNaskahDinas, permanentDeleteNaskahDinas } from "@/app/actions/naskah-dinas";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from "@/components/ui/dialog";
+  PageShell,
+  PageHeader,
+  CompactTabs,
+  SectionCard,
+  ActionMenu,
+  BaseModal,
+  EmptyState,
+} from "@/components/shared";
 
-export default function RecycleBinClient({ deletedSpj, deletedNaskah }: { deletedSpj: any[], deletedNaskah: any[] }) {
+type ConfirmAction =
+  | { type: "restore-spj"; id: string; label: string }
+  | { type: "delete-spj"; id: string; label: string }
+  | { type: "restore-naskah"; id: string; label: string }
+  | { type: "delete-naskah"; id: string; label: string };
+
+export default function RecycleBinClient({
+  deletedSpj,
+  deletedNaskah,
+}: {
+  deletedSpj: any[];
+  deletedNaskah: any[];
+}) {
   const router = useRouter();
-  const [loading, setLoading] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("spj");
-  const [activeDialog, setActiveDialog] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<ConfirmAction | null>(null);
 
-  const handleRestoreSpj = async (id: string) => {
-    setLoading(`restore-${id}`);
+  const handleConfirm = async () => {
+    if (!confirmAction) return;
+    setLoading(true);
     try {
-      await restoreSpjTransaction(id);
-      toast.success("SPJ berhasil dipulihkan dari Recycle Bin.");
-      setActiveDialog(null);
+      if (confirmAction.type === "restore-spj") {
+        await restoreSpjTransaction(confirmAction.id);
+        toast.success("SPJ berhasil dipulihkan dari Recycle Bin.");
+      } else if (confirmAction.type === "delete-spj") {
+        await permanentDeleteSpj(confirmAction.id);
+        toast.success("SPJ berhasil dihapus secara permanen.");
+      } else if (confirmAction.type === "restore-naskah") {
+        await restoreNaskahDinas(confirmAction.id);
+        toast.success("Naskah Dinas berhasil dipulihkan.");
+      } else if (confirmAction.type === "delete-naskah") {
+        await permanentDeleteNaskahDinas(confirmAction.id);
+        toast.success("Naskah Dinas berhasil dihapus permanen.");
+      }
+      setConfirmAction(null);
       router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Gagal memulihkan SPJ.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat memproses.";
+      toast.error(msg);
     } finally {
-      setLoading(null);
+      setLoading(false);
     }
   };
 
-  const handlePermanentDeleteSpj = async (id: string) => {
-    setLoading(`delete-${id}`);
-    try {
-      await permanentDeleteSpj(id);
-      toast.success("SPJ berhasil dihapus secara permanen.");
-      setActiveDialog(null);
-      router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Gagal menghapus SPJ.");
-    } finally {
-      setLoading(null);
-    }
-  };
-
-  const handleRestoreNaskah = async (id: string) => {
-    setLoading(`restore-${id}`);
-    try {
-      await restoreNaskahDinas(id);
-      toast.success("Naskah Dinas berhasil dipulihkan.");
-      setActiveDialog(null);
-      router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Gagal memulihkan Naskah Dinas.");
-    } finally {
-      setLoading(null);
-    }
-  };
-
-  const handlePermanentDeleteNaskah = async (id: string) => {
-    setLoading(`delete-${id}`);
-    try {
-      await permanentDeleteNaskahDinas(id);
-      toast.success("Naskah Dinas berhasil dihapus permanen.");
-      setActiveDialog(null);
-      router.refresh();
-    } catch (err: any) {
-      toast.error(err.message || "Gagal menghapus Naskah Dinas.");
-    } finally {
-      setLoading(null);
-    }
-  };
+  const isDeleteModal =
+    confirmAction?.type === "delete-spj" || confirmAction?.type === "delete-naskah";
 
   return (
-    <div className="p-4 sm:p-8 space-y-6">
-      <div>
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 mb-3">
-          <Link href="/dashboard" className="hover:text-slate-900 transition-colors flex items-center gap-1">
-            <ChevronLeft className="w-3.5 h-3.5" />
-            Dashboard
-          </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-900">Recycle Bin</span>
-        </div>
-        <h2 className="text-xl font-extrabold sm:text-2xl sm:font-bold tracking-tight text-slate-900">Recycle Bin</h2>
-        <p className="text-xs font-medium sm:text-sm sm:font-normal text-slate-500 mt-1">Kelola data SPJ dan Naskah Dinas yang telah dihapus sementara.</p>
-      </div>
+    <PageShell>
+      <PageHeader
+        title="Recycle Bin"
+        description="Kelola data SPJ dan Naskah Dinas yang telah dihapus sementara."
+      />
 
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-[400px]">
-          <TabsTrigger value="spj">Data SPJ</TabsTrigger>
-          <TabsTrigger value="naskah">Naskah Dinas</TabsTrigger>
-        </TabsList>
+      <CompactTabs
+        value={activeTab}
+        onChange={setActiveTab}
+        items={[
+          { value: "spj", label: "Data SPJ", badge: deletedSpj.length },
+          { value: "naskah", label: "Naskah Dinas", badge: deletedNaskah.length },
+        ]}
+      />
 
-        <TabsContent value="spj" className="mt-4">
-          <Card className="p-0 gap-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] rounded-xl">
-            <CardHeader className="pt-4 pb-3 sm:pt-6 sm:pb-5 px-4 sm:px-6 bg-slate-50/50 border-b border-slate-100">
-              <CardTitle className="text-base sm:text-lg font-bold text-slate-800">SPJ Terhapus</CardTitle>
-              <CardDescription className="text-[10px] sm:text-sm">Daftar SPJ yang dihapus. Memulihkan SPJ akan memotong kembali pagu anggaran.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-slate-50">
-                    <TableRow>
-                      <TableHead className="min-w-[150px]">Tanggal Dihapus</TableHead>
-                      <TableHead className="min-w-[200px]">Jenis / Perihal</TableHead>
-                      <TableHead className="min-w-[150px]">Total Pengeluaran</TableHead>
-                      <TableHead className="text-right min-w-[220px]">Aksi</TableHead>
+      {activeTab === "spj" ? (
+        <SectionCard
+          noPadding
+          title="SPJ Terhapus"
+          description="Memulihkan SPJ akan memotong kembali saldo pagu anggaran sesuai total pengeluaran."
+        >
+          {deletedSpj.length === 0 ? (
+            <EmptyState
+              icon={<Trash2 className="w-6 h-6" />}
+              title="Tidak ada SPJ terhapus"
+              description="Data SPJ yang dihapus sementara akan muncul di sini."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table className="w-full sm:table-fixed">
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="w-40">Tanggal Dihapus</TableHead>
+                    <TableHead>Jenis / Perihal</TableHead>
+                    <TableHead className="w-40 text-right">Total Pengeluaran</TableHead>
+                    <TableHead className="w-12 text-center">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {deletedSpj.map((spj) => (
+                    <TableRow key={spj.id} className="hover:bg-slate-50/60">
+                      <TableCell className="text-xs text-slate-600 tabular-nums align-top">
+                        {new Date(spj.updatedAt).toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                      <TableCell className="align-top">
+                        <span className="font-semibold text-slate-900 text-xs block">
+                          {spj.jenisSpj}
+                        </span>
+                        <span
+                          className="text-xs text-slate-500 line-clamp-2 mt-0.5"
+                          title={spj.perihal || ""}
+                        >
+                          {spj.perihal || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-right font-mono text-xs font-medium text-slate-900 tabular-nums align-top">
+                        {formatCurrency(spj.totalPengeluaran.toString())}
+                      </TableCell>
+                      <TableCell className="text-center align-top">
+                        <ActionMenu
+                          items={[
+                            {
+                              label: "Pulihkan",
+                              icon: <RotateCcw className="w-3.5 h-3.5" />,
+                              onClick: () =>
+                                setConfirmAction({
+                                  type: "restore-spj",
+                                  id: spj.id,
+                                  label: spj.perihal || spj.jenisSpj,
+                                }),
+                            },
+                            {
+                              label: "Hapus Permanen",
+                              icon: <Trash2 className="w-3.5 h-3.5" />,
+                              variant: "destructive",
+                              separatorBefore: true,
+                              onClick: () =>
+                                setConfirmAction({
+                                  type: "delete-spj",
+                                  id: spj.id,
+                                  label: spj.perihal || spj.jenisSpj,
+                                }),
+                            },
+                          ]}
+                        />
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {deletedSpj.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center h-24 text-slate-500">Tidak ada SPJ terhapus.</TableCell>
-                      </TableRow>
-                    ) : (
-                      deletedSpj.map((spj) => (
-                        <TableRow key={spj.id}>
-                          <TableCell className="text-sm">
-                            {new Date(spj.updatedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col gap-1">
-                              <span className="font-semibold text-slate-700">{spj.jenisSpj}</span>
-                              <span className="text-xs text-slate-500 max-w-[200px] truncate">{spj.perihal || "-"}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="font-mono">{formatCurrency(spj.totalPengeluaran.toString())}</TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <Dialog open={activeDialog === `restore-spj-${spj.id}`} onOpenChange={(v) => setActiveDialog(v ? `restore-spj-${spj.id}` : null)}>
-                                <DialogTrigger render={<Button variant="outline" size="sm" className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200" disabled={loading !== null} />}>
-                                  {loading === `restore-${spj.id}` ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RotateCcw className="w-4 h-4 mr-2" />} Pulihkan
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-sm text-center p-6 sm:p-8">
-                                  <DialogHeader className="flex flex-col items-center">
-                                    <DialogTitle className="text-lg font-medium text-slate-900 mb-2">
-                                      Pulihkan SPJ ini?
-                                    </DialogTitle>
-                                    <DialogDescription className="text-sm text-slate-500 text-center leading-relaxed">
-                                      SPJ akan dipulihkan dan <strong className="text-slate-700">saldo pagu anggaran akan dipotong kembali</strong> sesuai dengan total pengeluaran.
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <div className="flex flex-col gap-3 mt-6">
-                                    <Button onClick={() => handleRestoreSpj(spj.id)} disabled={loading !== null} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 text-base font-medium text-white">
-                                      {loading === `restore-${spj.id}` ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <RotateCcw className="w-5 h-5 mr-2" />} Ya, Pulihkan
-                                    </Button>
-                                    <DialogClose render={<Button variant="outline" disabled={loading !== null} className="w-full h-11 text-base font-medium text-slate-700" />}>
-                                      Batal
-                                    </DialogClose>
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
-                              <Dialog open={activeDialog === `delete-spj-${spj.id}`} onOpenChange={(v) => setActiveDialog(v ? `delete-spj-${spj.id}` : null)}>
-                                <DialogTrigger render={<Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" disabled={loading !== null} />}>
-                                  <Trash2 className="w-4 h-4 mr-2" /> Hapus Permanen
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-sm text-center p-6 sm:p-8">
-                                  <DialogHeader className="flex flex-col items-center">
-                                    <DialogTitle className="text-lg font-medium text-slate-900 mb-2">
-                                      Hapus permanen SPJ ini?
-                                    </DialogTitle>
-                                    <DialogDescription className="text-sm text-slate-500 text-center leading-relaxed">
-                                      Tindakan ini tidak dapat dibatalkan. <br/>Semua data terkait SPJ ini akan <strong className="text-slate-700">dihapus secara permanen</strong> dari sistem.
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <div className="flex flex-col gap-3 mt-6">
-                                    <Button variant="destructive" onClick={() => handlePermanentDeleteSpj(spj.id)} disabled={loading !== null} className="w-full bg-[#E50000] hover:bg-[#CC0000] h-11 text-base font-medium text-white">
-                                      {loading === `delete-${spj.id}` ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Trash2 className="w-5 h-5 mr-2" />} Hapus Permanen
-                                    </Button>
-                                    <DialogClose render={<Button variant="outline" disabled={loading !== null} className="w-full h-11 text-base font-medium text-slate-700" />}>
-                                      Batal
-                                    </DialogClose>
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="naskah" className="mt-4">
-          <Card className="p-0 gap-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] rounded-xl">
-            <CardHeader className="pt-4 pb-3 sm:pt-6 sm:pb-5 px-4 sm:px-6 bg-slate-50/50 border-b border-slate-100">
-              <CardTitle className="text-base sm:text-lg font-bold text-slate-800">Naskah Dinas Terhapus</CardTitle>
-              <CardDescription className="text-[10px] sm:text-sm">Daftar Naskah Dinas yang dihapus sementara.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader className="bg-slate-50">
-                    <TableRow>
-                      <TableHead className="min-w-[150px]">Tanggal Dihapus</TableHead>
-                      <TableHead className="min-w-[150px]">Jenis Naskah</TableHead>
-                      <TableHead className="min-w-[200px]">Nomor / Perihal</TableHead>
-                      <TableHead className="text-right min-w-[220px]">Aksi</TableHead>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </SectionCard>
+      ) : (
+        <SectionCard
+          noPadding
+          title="Naskah Dinas Terhapus"
+          description="Daftar Naskah Dinas yang dihapus sementara."
+        >
+          {deletedNaskah.length === 0 ? (
+            <EmptyState
+              icon={<FileText className="w-6 h-6" />}
+              title="Tidak ada Naskah Dinas terhapus"
+              description="Naskah dinas yang dihapus sementara akan muncul di sini."
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <Table className="w-full sm:table-fixed">
+                <TableHeader className="bg-slate-50/70">
+                  <TableRow>
+                    <TableHead className="w-40">Tanggal Dihapus</TableHead>
+                    <TableHead className="w-44">Jenis Naskah</TableHead>
+                    <TableHead>Nomor / Perihal</TableHead>
+                    <TableHead className="w-12 text-center">Aksi</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {deletedNaskah.map((naskah) => (
+                    <TableRow key={naskah.id} className="hover:bg-slate-50/60">
+                      <TableCell className="text-xs text-slate-600 tabular-nums align-top">
+                        {new Date(naskah.updatedAt).toLocaleString("id-ID", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                      <TableCell className="text-xs font-semibold text-slate-800 align-top">
+                        {naskah.jenisNaskah.replace(/_/g, " ")}
+                      </TableCell>
+                      <TableCell className="align-top">
+                        <span className="text-xs font-medium text-slate-900 block truncate">
+                          {naskah.nomorSurat || "-"}
+                        </span>
+                        <span
+                          className="text-xs text-slate-500 line-clamp-2 mt-0.5"
+                          title={naskah.perihal || ""}
+                        >
+                          {naskah.perihal || "-"}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-center align-top">
+                        <ActionMenu
+                          items={[
+                            {
+                              label: "Pulihkan",
+                              icon: <RotateCcw className="w-3.5 h-3.5" />,
+                              onClick: () =>
+                                setConfirmAction({
+                                  type: "restore-naskah",
+                                  id: naskah.id,
+                                  label: naskah.perihal || naskah.nomorSurat || naskah.jenisNaskah,
+                                }),
+                            },
+                            {
+                              label: "Hapus Permanen",
+                              icon: <Trash2 className="w-3.5 h-3.5" />,
+                              variant: "destructive",
+                              separatorBefore: true,
+                              onClick: () =>
+                                setConfirmAction({
+                                  type: "delete-naskah",
+                                  id: naskah.id,
+                                  label: naskah.perihal || naskah.nomorSurat || naskah.jenisNaskah,
+                                }),
+                            },
+                          ]}
+                        />
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {deletedNaskah.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center h-24 text-slate-500">Tidak ada Naskah Dinas terhapus.</TableCell>
-                      </TableRow>
-                    ) : (
-                      deletedNaskah.map((naskah) => (
-                        <TableRow key={naskah.id}>
-                          <TableCell className="text-sm">
-                            {new Date(naskah.updatedAt).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                          </TableCell>
-                          <TableCell>
-                            <span className="font-semibold text-slate-700">{naskah.jenisNaskah.replace(/_/g, ' ')}</span>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col gap-1">
-                              <span className="text-sm font-medium">{naskah.nomorSurat || "-"}</span>
-                              <span className="text-xs text-slate-500 max-w-[200px] truncate">{naskah.perihal || "-"}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-2">
-                              <Dialog open={activeDialog === `restore-naskah-${naskah.id}`} onOpenChange={(v) => setActiveDialog(v ? `restore-naskah-${naskah.id}` : null)}>
-                                <DialogTrigger render={<Button variant="outline" size="sm" className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 border-emerald-200" disabled={loading !== null} />}>
-                                  {loading === `restore-${naskah.id}` ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <RotateCcw className="w-4 h-4 mr-2" />} Pulihkan
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-sm text-center p-6 sm:p-8">
-                                  <DialogHeader className="flex flex-col items-center">
-                                    <DialogTitle className="text-lg font-medium text-slate-900 mb-2">
-                                      Pulihkan Naskah ini?
-                                    </DialogTitle>
-                                    <DialogDescription className="text-sm text-slate-500 text-center leading-relaxed">
-                                      Naskah Dinas ini akan dikembalikan ke daftar aktif dan dapat dikelola kembali.
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <div className="flex flex-col gap-3 mt-6">
-                                    <Button onClick={() => handleRestoreNaskah(naskah.id)} disabled={loading !== null} className="w-full bg-emerald-600 hover:bg-emerald-700 h-11 text-base font-medium text-white">
-                                      {loading === `restore-${naskah.id}` ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <RotateCcw className="w-5 h-5 mr-2" />} Ya, Pulihkan
-                                    </Button>
-                                    <DialogClose render={<Button variant="outline" disabled={loading !== null} className="w-full h-11 text-base font-medium text-slate-700" />}>
-                                      Batal
-                                    </DialogClose>
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
-                              <Dialog open={activeDialog === `delete-naskah-${naskah.id}`} onOpenChange={(v) => setActiveDialog(v ? `delete-naskah-${naskah.id}` : null)}>
-                                <DialogTrigger render={<Button variant="outline" size="sm" className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" disabled={loading !== null} />}>
-                                  <Trash2 className="w-4 h-4 mr-2" /> Hapus Permanen
-                                </DialogTrigger>
-                                <DialogContent className="sm:max-w-sm text-center p-6 sm:p-8">
-                                  <DialogHeader className="flex flex-col items-center">
-                                    <DialogTitle className="text-lg font-medium text-slate-900 mb-2">
-                                      Hapus permanen Naskah ini?
-                                    </DialogTitle>
-                                    <DialogDescription className="text-sm text-slate-500 text-center leading-relaxed">
-                                      Tindakan ini tidak dapat dibatalkan. <br/>Naskah Dinas ini akan <strong className="text-slate-700">dihapus secara permanen</strong> dari sistem.
-                                    </DialogDescription>
-                                  </DialogHeader>
-                                  <div className="flex flex-col gap-3 mt-6">
-                                    <Button variant="destructive" onClick={() => handlePermanentDeleteNaskah(naskah.id)} disabled={loading !== null} className="w-full bg-[#E50000] hover:bg-[#CC0000] h-11 text-base font-medium text-white">
-                                      {loading === `delete-${naskah.id}` ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Trash2 className="w-5 h-5 mr-2" />} Hapus Permanen
-                                    </Button>
-                                    <DialogClose render={<Button variant="outline" disabled={loading !== null} className="w-full h-11 text-base font-medium text-slate-700" />}>
-                                      Batal
-                                    </DialogClose>
-                                  </div>
-                                </DialogContent>
-                              </Dialog>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-    </div>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </SectionCard>
+      )}
+
+      <BaseModal
+        open={Boolean(confirmAction)}
+        onOpenChange={(open) => {
+          if (!open) setConfirmAction(null);
+        }}
+        title={
+          confirmAction?.type === "restore-spj"
+            ? "Pulihkan SPJ?"
+            : confirmAction?.type === "delete-spj"
+            ? "Hapus Permanen SPJ?"
+            : confirmAction?.type === "restore-naskah"
+            ? "Pulihkan Naskah Dinas?"
+            : "Hapus Permanen Naskah Dinas?"
+        }
+        description={
+          confirmAction?.type === "restore-spj"
+            ? "SPJ akan dipulihkan dan saldo pagu anggaran akan dipotong kembali sesuai total pengeluaran."
+            : confirmAction?.type === "restore-naskah"
+            ? "Naskah Dinas ini akan dikembalikan ke daftar aktif dan dapat dikelola kembali."
+            : "Tindakan ini tidak dapat dibatalkan. Data akan dihapus secara permanen dari sistem."
+        }
+        size="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmAction(null)}
+              disabled={loading}
+              className="shadow-none"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant={isDeleteModal ? "destructive" : "default"}
+              onClick={handleConfirm}
+              disabled={loading}
+              className="shadow-none"
+            >
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : isDeleteModal ? (
+                <Trash2 className="w-4 h-4" />
+              ) : (
+                <RotateCcw className="w-4 h-4" />
+              )}
+              {isDeleteModal ? "Hapus Permanen" : "Pulihkan"}
+            </Button>
+          </>
+        }
+      >
+        {confirmAction?.label && (
+          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+            <span className="font-medium text-slate-900 line-clamp-2">
+              {confirmAction.label}
+            </span>
+          </div>
+        )}
+      </BaseModal>
+    </PageShell>
   );
 }

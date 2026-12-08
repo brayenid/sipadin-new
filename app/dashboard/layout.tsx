@@ -6,6 +6,7 @@ import { ShieldCheck, LogOut } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import DashboardNav from "@/components/dashboard/DashboardNav";
+import DesktopSidebar from "@/components/dashboard/DesktopSidebar";
 import MobileSidebarShell from "@/components/dashboard/MobileSidebarShell";
 import { SidebarProvider } from "@/components/dashboard/SidebarProvider";
 import { PrivacyModeProvider } from "@/components/dashboard/PrivacyModeProvider";
@@ -75,19 +76,28 @@ export default async function DashboardLayout({
     </>
   );
 
+  const handleSignOut = async () => {
+    "use server";
+    await signOut({ redirectTo: "/login" });
+  };
+
   return (
     <SidebarProvider>
-      <div className="h-screen overflow-hidden bg-slate-50/50 flex">
-        {/* Desktop Sidebar — always visible on lg+ */}
-        <aside className="hidden lg:flex w-60 flex-shrink-0 border-r border-border bg-card flex-col h-full overflow-y-auto">
-          {sidebarContent}
-        </aside>
+      <div className="h-screen overflow-hidden bg-background flex">
+        {/* Desktop Collapsible Sidebar — always visible on lg+ */}
+        <DesktopSidebar
+          role={session.user.role}
+          userName={session.user.name}
+          teamName={session.user.teamName}
+          initials={initials}
+          logoutAction={handleSignOut}
+        />
 
         {/* Mobile sidebar drawer + overlay */}
         <MobileSidebarShell sidebarContent={sidebarContent} />
 
         {/* Main content area — pt-14 on mobile to clear the fixed top bar */}
-        <main className="flex-1 h-full overflow-y-auto bg-slate-50/50 flex flex-col pt-14 lg:pt-0">
+        <main className="flex-1 h-full overflow-y-auto bg-background flex flex-col pt-14 lg:pt-0">
           <PrivacyModeProvider>
             {children}
           </PrivacyModeProvider>

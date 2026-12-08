@@ -34,6 +34,8 @@ import {
   MapPin,
   Clock,
   SlidersHorizontal,
+  Copy,
+  Check,
 } from "lucide-react";
 import { formatWita } from "@/lib/date-utils";
 
@@ -1075,6 +1077,108 @@ export default function PublicRekapMonitorClient({
     Boolean(pegawaiSearch) ||
     Boolean(kegiatanSearch);
 
+  const [copiedContext, setCopiedContext] = useState(false);
+
+  const handleCopyPromptContext = useCallback(async () => {
+    const totalKegiatanCount =
+      baseKegiatanList.length > 0 ? baseKegiatanList.length : grafis.kpi.totalAgenda;
+    const totalHadirAktual = grafis.status.hadir + grafis.status.mewakili;
+
+    const eselonLines = grafis.eselon
+      .filter((es) => es.hadirTotal > 0)
+      .map((es) => `- ${es.label}: ${es.hadirTotal.toLocaleString("id-ID")} kehadiran`)
+      .join("\n");
+
+    const monthlyLines = fullYearMonths
+      .filter((m) => m.jumlahAcara > 0)
+      .map(
+        (m) =>
+          `- ${m.label}: median ${m.medianHadir} org/acara (rata-rata ${m.avgHadir} org, total ${m.totalHadir.toLocaleString("id-ID")} hadir dari ${m.jumlahAcara} acara)`
+      )
+      .join("\n");
+
+    const topOpdLines = [...filteredOpdList]
+      .sort((a, b) => b.hadir + b.mewakili - (a.hadir + a.mewakili))
+      .slice(0, 10)
+      .map(
+        (opd, i) =>
+          `${i + 1}. ${opd.instansi}: ${(opd.hadir + opd.mewakili).toLocaleString("id-ID")} hadir (Hadir ${opd.hadir}, Mewakili ${opd.mewakili}, Izin ${opd.izin}${opd.hadirLuarRadius ? `, Luar Titik ${opd.hadirLuarRadius}` : ""})`
+      )
+      .join("\n");
+
+    const kegiatanLines = [...baseKegiatanList]
+      .sort((a, b) => new Date(b.tanggal).getTime() - new Date(a.tanggal).getTime())
+      .slice(0, 15)
+      .map(
+        (k, i) =>
+          `${i + 1}. [${formatWita(k.tanggal, "dd MMM yyyy")}] ${k.namaKegiatan}: ${k.totalHadir} org hadir (Hadir ${k.hadir}, Mewakili ${k.mewakili}, Izin ${k.izin}${k.luarTitik > 0 ? `, Luar Titik ${k.luarTitik}` : ""})`
+      )
+      .join("\n");
+
+    const summaryText = [
+      `# KONTEKS DATA KEHADIRAN KEGIATAN`,
+      `Judul: ${config.title || "Rekapitulasi Kehadiran Perangkat Daerah"}`,
+      `Periode: ${config.startDate} s/d ${config.endDate}`,
+      `Catatan Metodologi: Fokus pada kehadiran aktual per kegiatan (data Alpa / Tanpa Keterangan dikecualikan agar metrik tetap akurat dan mudah dibaca).`,
+      ``,
+      `## 1. Statistik Kehadiran per Kegiatan`,
+      `- Total Kegiatan: ${totalKegiatanCount.toLocaleString("id-ID")} acara`,
+      `- Median Kehadiran per Kegiatan: ${attendancePerEventStats.medianHadir.toLocaleString("id-ID")} orang/acara`,
+      `- Rentang Tipikal (Q1–Q3 / 50% kegiatan terbanyak): ${attendancePerEventStats.q1Hadir}–${attendancePerEventStats.q3Hadir} orang/acara`,
+      `- Rata-rata Kehadiran per Kegiatan: ${attendancePerEventStats.avgHadir.toLocaleString("id-ID")} orang/acara`,
+      `- Rentang Ekstrem (Min–Maks): ${attendancePerEventStats.minHadir}–${attendancePerEventStats.maxHadir} orang/acara`,
+      ``,
+      `## 2. Ringkasan Partisipasi & Validasi Lokasi`,
+      `- Total Kehadiran Aktual (Hadir + Mewakili): ${totalHadirAktual.toLocaleString("id-ID")} (Hadir Langsung: ${grafis.status.hadir.toLocaleString("id-ID")}, Mewakili: ${grafis.status.mewakili.toLocaleString("id-ID")}, Izin: ${grafis.status.izin.toLocaleString("id-ID")})`,
+      `- Presensi Valid (Dalam Radius): ${grafis.kpi.hadirValid.toLocaleString("id-ID")} | Presensi Luar Titik: ${grafis.kpi.hadirLuarRadius.toLocaleString("id-ID")}`,
+      `- Unit / OPD Aktif Hadir: ${opdAttendanceStats.opdAktifCount} unit (Belum Pernah Hadir: ${opdAttendanceStats.opdZeroCount} unit)`,
+      eselonLines ? `\n## 3. Kehadiran per Jenjang Eselon\n${eselonLines}` : "",
+      monthlyLines ? `\n## 4. Tren Median Kehadiran Bulanan\n${monthlyLines}` : "",
+      topOpdLines ? `\n## 5. Top 10 Unit / OPD Paling Aktif\n${topOpdLines}` : "",
+      kegiatanLines
+        ? `\n## 6. Sampel Kegiatan Terbaru (maks. 15 dari ${totalKegiatanCount} kegiatan)\n${kegiatanLines}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(summaryText);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = summaryText;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setCopiedContext(true);
+      setTimeout(() => setCopiedContext(false), 2500);
+    } catch {
+      // ignore clipboard errors silently
+    }
+  }, [
+    attendancePerEventStats,
+    baseKegiatanList,
+    config.endDate,
+    config.startDate,
+    config.title,
+    filteredOpdList,
+    fullYearMonths,
+    grafis.eselon,
+    grafis.kpi.hadirLuarRadius,
+    grafis.kpi.hadirValid,
+    grafis.kpi.totalAgenda,
+    grafis.status.hadir,
+    grafis.status.izin,
+    grafis.status.mewakili,
+    opdAttendanceStats.opdAktifCount,
+    opdAttendanceStats.opdZeroCount,
+  ]);
+
   return (
     <div className={resolvedDark ? "dark" : ""}>
       <div className="min-h-screen w-full bg-slate-200/70 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 flex flex-col font-sans antialiased">
@@ -1119,6 +1223,27 @@ export default function PublicRekapMonitorClient({
                 {formatWita(lastRefreshed, "HH:mm:ss")} WITA
               </span>
             )}
+
+            {/* Salin Konteks untuk Prompt */}
+            <button
+              type="button"
+              onClick={handleCopyPromptContext}
+              className={`h-7 sm:h-8 px-2 sm:px-2.5 rounded text-[11px] sm:text-xs font-bold border transition-colors flex items-center gap-1.5 ${
+                copiedContext
+                  ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800"
+                  : "bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-300 border-slate-300 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800"
+              }`}
+              title="Salin ringkasan data kehadiran sebagai konteks prompt"
+            >
+              {copiedContext ? (
+                <Check className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <Copy className="w-3.5 h-3.5 shrink-0" />
+              )}
+              <span className="hidden sm:inline">
+                {copiedContext ? "Tersalin" : "Salin Konteks"}
+              </span>
+            </button>
 
             {/* Auto Refresh Toggle */}
             <button
@@ -1223,8 +1348,8 @@ export default function PublicRekapMonitorClient({
         </header>
 
         <div className="p-2.5 sm:p-4 space-y-3 sm:space-y-4">
-        {/* 2. METRIC LEDGER STRIP (KONTRAS TINGGI, ANGKA SAN-SERIF TABULAR JELAS) */}
-        <section className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200 dark:divide-zinc-800">
+        {/* 2. METRIC LEDGER STRIP (5 METRIK UTAMA — TANPA ALPA / TANPA KETERANGAN) */}
+        <section className="surface-card shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 rounded-xl overflow-hidden divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 dark:divide-zinc-800">
           <div className="px-4 py-3 flex flex-col justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
               Umumnya Hadir / Acara
@@ -1269,7 +1394,7 @@ export default function PublicRekapMonitorClient({
             </span>
             <div className="flex items-baseline justify-between gap-2 mt-1">
               <span className="text-2xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-400">
-                {totalPartisipasi.toLocaleString("id-ID")}
+                {(grafis.status.hadir + grafis.status.mewakili).toLocaleString("id-ID")}
               </span>
               <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
                 Hadir {grafis.status.hadir.toLocaleString("id-ID")} • Wakil {grafis.status.mewakili.toLocaleString("id-ID")}
@@ -1304,24 +1429,10 @@ export default function PublicRekapMonitorClient({
               </span>
             </div>
           </div>
-
-          <div className="px-4 py-3 flex flex-col justify-between border-l border-slate-200 dark:border-zinc-800 sm:border-l-0">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400">
-              Total Tanpa Keterangan
-            </span>
-            <div className="flex items-baseline justify-between mt-1">
-              <span className="text-2xl font-extrabold tabular-nums text-rose-700 dark:text-rose-400">
-                {grafis.status.tidakHadir.toLocaleString("id-ID")}
-              </span>
-              <span className="text-xs font-semibold tabular-nums text-slate-600 dark:text-zinc-400">
-                Izin: {grafis.status.izin.toLocaleString("id-ID")}
-              </span>
-            </div>
-          </div>
         </section>
 
         {/* 3. STRIP ANALITIK RINGKAS: ESELON & TREN 12 BULAN */}
-        <section className="shrink-0 grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-zinc-900 rounded-lg border border-slate-300 dark:border-zinc-800 shadow-2xs overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-zinc-800">
+        <section className="surface-card shrink-0 grid grid-cols-1 lg:grid-cols-12 rounded-xl overflow-hidden divide-y lg:divide-y-0 lg:divide-x divide-slate-200/80 dark:divide-zinc-800">
           {/* Kolom 1: Kehadiran per Jenjang Eselon (5 Col) */}
           <div className="lg:col-span-5 px-4 py-3 flex flex-col justify-between">
             <div className="flex items-center justify-between mb-1.5 border-b border-slate-200 dark:border-zinc-800 pb-1">
@@ -1483,15 +1594,6 @@ export default function PublicRekapMonitorClient({
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={opdFilters.hasAlpaOnly}
-                          onChange={(e) => updateOpdFilter("hasAlpaOnly", e.target.checked)}
-                          className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
-                        />
-                        <span>Ada Alpa</span>
-                      </label>
-                      <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
                           checked={opdFilters.hasLuarTitikOnly}
                           onChange={(e) => updateOpdFilter("hasLuarTitikOnly", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
@@ -1572,15 +1674,6 @@ export default function PublicRekapMonitorClient({
                         onClick={() => handleToggleOpdSort("izin")}
                       />
                     </th>
-                    <th className="py-2.5 px-2 text-right w-14">
-                      <SortHeaderButton
-                        label="Alpa"
-                        active={opdSort.key === "tidakHadir"}
-                        dir={opdSort.dir}
-                        align="right"
-                        onClick={() => handleToggleOpdSort("tidakHadir")}
-                      />
-                    </th>
                     <th className="hidden md:table-cell py-2.5 px-2 text-right w-20">
                       <SortHeaderButton
                         label="Luar Titik"
@@ -1605,7 +1698,7 @@ export default function PublicRekapMonitorClient({
                   {filteredOpdList.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={8}
+                        colSpan={7}
                         className="py-12 text-center text-slate-600 dark:text-zinc-400 font-medium text-xs"
                       >
                         Tidak ada Unit yang sesuai dengan filter.
@@ -1638,15 +1731,6 @@ export default function PublicRekapMonitorClient({
                           </td>
                           <td className="hidden sm:table-cell py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
                             {opd.izin}
-                          </td>
-                          <td
-                            className={`py-2.5 px-2 text-right font-extrabold ${
-                              opd.tidakHadir > 0
-                                ? "text-rose-700 dark:text-rose-400"
-                                : "text-slate-400 dark:text-zinc-600 font-normal"
-                            }`}
-                          >
-                            {opd.tidakHadir}
                           </td>
                           <td className="hidden md:table-cell py-2.5 px-2 text-right">
                             {opd.hadirLuarRadius ? (
@@ -1763,15 +1847,6 @@ export default function PublicRekapMonitorClient({
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={pegawaiFilters.alpaOnly}
-                          onChange={(e) => updatePegawaiFilter("alpaOnly", e.target.checked)}
-                          className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
-                        />
-                        <span>Ada Alpa</span>
-                      </label>
-                      <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
                           checked={pegawaiFilters.luarTitikOnly}
                           onChange={(e) => updatePegawaiFilter("luarTitikOnly", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
@@ -1883,15 +1958,6 @@ export default function PublicRekapMonitorClient({
                         onClick={() => handleTogglePegawaiSort("mewakili")}
                       />
                     </th>
-                    <th className="py-2.5 px-2 text-right w-14">
-                      <SortHeaderButton
-                        label="Alpa"
-                        active={pegawaiSort.key === "tidakHadir"}
-                        dir={pegawaiSort.dir}
-                        align="right"
-                        onClick={() => handleTogglePegawaiSort("tidakHadir")}
-                      />
-                    </th>
                     <th className="hidden sm:table-cell py-2.5 px-2 text-right w-20">
                       <SortHeaderButton
                         label="Luar Titik"
@@ -1916,7 +1982,7 @@ export default function PublicRekapMonitorClient({
                   {filteredPegawaiList.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={8}
+                        colSpan={7}
                         className="py-12 text-center text-slate-600 dark:text-zinc-400 font-medium text-xs"
                       >
                         Tidak ada data pejabat/pegawai yang sesuai dengan filter.
@@ -1963,15 +2029,6 @@ export default function PublicRekapMonitorClient({
                           </td>
                           <td className="hidden sm:table-cell py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
                             {p.mewakili}
-                          </td>
-                          <td
-                            className={`py-2.5 px-2 text-right font-extrabold ${
-                              (p.tidakHadir || 0) > 0
-                                ? "text-rose-700 dark:text-rose-400"
-                                : "text-slate-400 dark:text-zinc-600 font-normal"
-                            }`}
-                          >
-                            {p.tidakHadir || 0}
                           </td>
                           <td className="hidden sm:table-cell py-2.5 px-2 text-right">
                             {p.hadirLuarRadius ? (
@@ -2119,15 +2176,6 @@ export default function PublicRekapMonitorClient({
                       <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
                         <input
                           type="checkbox"
-                          checked={kegiatanFilters.adaAlpa}
-                          onChange={(e) => updateKegiatanFilter("adaAlpa", e.target.checked)}
-                          className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
-                        />
-                        <span>Ada Alpa</span>
-                      </label>
-                      <label className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-slate-100 dark:hover:bg-zinc-800 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
                           checked={kegiatanFilters.belowAverage}
                           onChange={(e) => updateKegiatanFilter("belowAverage", e.target.checked)}
                           className="w-3.5 h-3.5 rounded border-slate-400 accent-slate-900 dark:accent-zinc-200"
@@ -2166,7 +2214,6 @@ export default function PublicRekapMonitorClient({
                     { id: "HADIR", label: "Hadir" },
                     { id: "MEWAKILI", label: "Mewakili" },
                     { id: "IZIN", label: "Izin" },
-                    { id: "TIDAK_HADIR", label: "Alpa" },
                   ] as const
                 ).map((st) => (
                   <button
@@ -2235,15 +2282,6 @@ export default function PublicRekapMonitorClient({
                       onClick={() => handleToggleKegiatanSort("izin")}
                     />
                   </th>
-                  <th className="py-2.5 px-2 text-right w-16">
-                    <SortHeaderButton
-                      label="Alpa"
-                      active={kegiatanSort.key === "tidakHadir"}
-                      dir={kegiatanSort.dir}
-                      align="right"
-                      onClick={() => handleToggleKegiatanSort("tidakHadir")}
-                    />
-                  </th>
                   <th className="hidden md:table-cell py-2.5 px-2 text-right w-20">
                     <SortHeaderButton
                       label="Luar Titik"
@@ -2269,7 +2307,7 @@ export default function PublicRekapMonitorClient({
                 {filteredKegiatanList.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={10}
+                      colSpan={9}
                       className="py-12 text-center text-slate-600 dark:text-zinc-400 font-medium text-xs"
                     >
                       Tidak ada kegiatan yang sesuai dengan filter.
@@ -2279,7 +2317,9 @@ export default function PublicRekapMonitorClient({
                   filteredKegiatanList.slice(0, kegiatanLimit).map((keg, idx) => {
                     const isExpanded =
                       kegiatanFilters.expandAll || Boolean(expandedKegiatanIds[keg.id]);
-                    const sortedPeserta = isExpanded ? sortPesertaList(keg.peserta) : [];
+                    const sortedPeserta = isExpanded
+                      ? sortPesertaList(keg.peserta.filter((p) => p.status !== "TIDAK_HADIR"))
+                      : [];
                     return (
                       <React.Fragment key={keg.id}>
                         <tr
@@ -2328,15 +2368,6 @@ export default function PublicRekapMonitorClient({
                           <td className="hidden sm:table-cell py-2.5 px-2 text-right font-semibold text-slate-700 dark:text-zinc-300">
                             {keg.izin}
                           </td>
-                          <td
-                            className={`py-2.5 px-2 text-right font-extrabold ${
-                              keg.tidakHadir > 0
-                                ? "text-rose-700 dark:text-rose-400"
-                                : "text-slate-400 dark:text-zinc-600 font-normal"
-                            }`}
-                          >
-                            {keg.tidakHadir}
-                          </td>
                           <td className="hidden md:table-cell py-2.5 px-2 text-right">
                             {keg.luarTitik > 0 ? (
                               <span className="text-amber-700 dark:text-amber-400 font-bold">
@@ -2379,7 +2410,7 @@ export default function PublicRekapMonitorClient({
                         {/* SUB-TABEL KEHADIRAN LENGKAP */}
                         {isExpanded && (
                           <tr className="bg-slate-50/80 dark:bg-zinc-950/60">
-                            <td colSpan={10} className="p-3 sm:px-6 sm:py-4">
+                            <td colSpan={9} className="p-3 sm:px-6 sm:py-4">
                               <div className="border border-slate-300 dark:border-zinc-800 rounded bg-white dark:bg-zinc-900 overflow-hidden">
                                 <div className="px-3 py-2 bg-slate-100 dark:bg-zinc-950 border-b border-slate-300 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-700 dark:text-zinc-300">
                                   <span>

@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { PageHeader, BaseModal, StatusBadge } from "@/components/shared";
 import {
   Dialog,
   DialogContent,
@@ -502,61 +503,58 @@ export default function AgendaCalendarView({
   }, [currentDate, holidayMap]);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-50/50 p-3 sm:p-4 lg:p-5 overflow-y-auto md:overflow-hidden min-h-0">
+    <div className="w-full flex flex-col lg:flex-1 lg:h-full lg:min-h-0 bg-background p-3 sm:p-5 pb-24 lg:pb-5 lg:overflow-hidden">
       {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-2.5 flex-shrink-0">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-slate-800 tracking-tight">
-            Agenda &amp; Perjalanan Dinas
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Pantau jadwal agenda tim, rentang perjalanan dinas (SPJ), dan hari libur nasional.
-          </p>
-        </div>
-
-        {/* Controls: Navigasi Bulan & Hari Ini Saja (Tombol aksi & filter dipindah ke panel samping) */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              const now = new Date();
-              setCurrentDate(now);
-              setSelectedDate(now);
-            }}
-            className="h-8 sm:h-8.5 px-2.5 bg-white border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 shadow-none text-xs font-medium rounded-lg"
-          >
-            Hari Ini
-          </Button>
-
-          <div className="flex items-center bg-white border border-slate-200 rounded-lg p-0.5 shadow-2xs">
+      <PageHeader
+        title="Agenda & Perjalanan Dinas"
+        description="Pantau jadwal agenda tim, rentang perjalanan dinas (SPJ), dan hari libur nasional."
+        className="mb-3 flex-shrink-0"
+        actions={
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md"
-              onClick={() => setCurrentDate(subMonths(currentDate, 1))}
+              variant="outline"
+              size="default"
+              onClick={() => {
+                const now = new Date();
+                setCurrentDate(now);
+                setSelectedDate(now);
+              }}
+              className="px-3 text-xs font-medium"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
+              Hari Ini
             </Button>
-            <span className="px-1.5 sm:px-2.5 text-xs font-semibold text-slate-800 min-w-[100px] sm:min-w-[120px] text-center capitalize">
-              {format(currentDate, "MMMM yyyy", { locale: idLocale })}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-7 w-7 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md"
-              onClick={() => setCurrentDate(addMonths(currentDate, 1))}
-            >
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Button>
+
+            <div className="flex items-center h-9 bg-card border border-input rounded-lg px-0.5">
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => setCurrentDate(subMonths(currentDate, 1))}
+                aria-label="Bulan sebelumnya"
+              >
+                <ChevronLeft className="size-3.5" />
+              </Button>
+              <span className="px-2 text-xs font-semibold text-foreground min-w-[105px] sm:min-w-[120px] text-center capitalize">
+                {format(currentDate, "MMMM yyyy", { locale: idLocale })}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground hover:text-foreground"
+                onClick={() => setCurrentDate(addMonths(currentDate, 1))}
+                aria-label="Bulan berikutnya"
+              >
+                <ChevronRight className="size-3.5" />
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>
+        }
+      />
 
       {/* Main Workspace (Kalender Utama + Panel Samping Aksi & Inspektor) */}
-      <div className="flex-1 flex flex-col lg:flex-row gap-3 min-h-0 overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row gap-3 lg:min-h-0 lg:overflow-hidden">
         {/* Calendar Grid Container (Kiri) */}
-        <div className="flex-1 bg-white rounded-xl border border-slate-200 flex flex-col overflow-hidden min-h-0 shadow-xs">
+        <div className="flex-1 surface-card rounded-xl flex flex-col overflow-hidden min-h-0">
         {/* Days Header */}
         <div className="grid grid-cols-7 border-b border-slate-200/80 bg-slate-50/80 text-center py-2 flex-shrink-0">
           {DAYS_HEADER.map((day) => (
@@ -922,7 +920,7 @@ export default function AgendaCalendarView({
       </div>
 
       {/* Panel Samping Kanan (Aksi, Filter & Inspektor Hari Terpilih) */}
-      <div className="hidden lg:flex flex-col w-64 xl:w-70 bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs shrink-0 text-xs">
+      <div className="hidden lg:flex flex-col w-64 xl:w-70 surface-card rounded-xl overflow-hidden shrink-0 text-xs">
         {/* Header Aksi & Filter */}
         <div className="p-2.5 border-b border-slate-200 bg-slate-50/70 space-y-1.5 shrink-0">
           <div className="flex items-center justify-between text-[10px]">
@@ -951,7 +949,7 @@ export default function AgendaCalendarView({
               className="inline-flex items-center justify-center w-full h-7 sm:h-7 px-1.5 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 text-slate-700 text-[11px] sm:text-[11px] font-medium rounded-md gap-1 transition-colors shadow-none"
               title="Buka halaman spreadsheet untuk edit cepat massal"
             >
-              <Table2 className="h-3 w-3 text-emerald-600 shrink-0" />
+              <Table2 className="h-3 w-3 shrink-0" />
               <span className="truncate">Edit Cepat</span>
             </Link>
 
@@ -1143,7 +1141,7 @@ export default function AgendaCalendarView({
     </div>
 
       {/* Mobile Selected Date Agenda List (Beneath Calendar) */}
-      <div className="lg:hidden mt-3 bg-white rounded-xl border border-slate-200 p-3 flex flex-col gap-2.5">
+      <div className="lg:hidden mt-3 surface-card rounded-xl p-3 flex flex-col gap-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5 min-w-0">
             <CalendarIcon className="h-4 w-4 text-primary shrink-0" />
@@ -1260,235 +1258,216 @@ export default function AgendaCalendarView({
         )}
       </div>
 
-      {/* MODAL DETAIL AGENDA / PERJALANAN DINAS (READ-ONLY UNTUK SPJ) */}
-      <Dialog open={isDetailOpen} onOpenChange={setIsDetailOpen}>
-        <DialogContent className="sm:max-w-[500px]">
-          {activeAgenda && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center justify-between pr-4 mb-1 gap-2 flex-wrap">
-                  <div className="flex items-center gap-1.5">
-                    <Badge
-                      variant="outline"
-                      className={`${KATEGORI_CONFIG[activeAgenda.kategori]?.bg} ${KATEGORI_CONFIG[activeAgenda.kategori]?.text} ${KATEGORI_CONFIG[activeAgenda.kategori]?.border}`}
-                    >
-                      {KATEGORI_CONFIG[activeAgenda.kategori]?.label}
-                    </Badge>
-                    {activeAgenda.isReadOnly && (
-                      <Badge
-                        variant="outline"
-                        className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px] gap-1 font-semibold"
-                      >
-                        <Lock className="w-2.5 h-2.5" />
-                        Data SPJ (Read-Only)
-                      </Badge>
-                    )}
-                  </div>
-                  <Badge
-                    className={`${STATUS_CONFIG[activeAgenda.status]?.bg} ${STATUS_CONFIG[activeAgenda.status]?.text} text-[11px]`}
-                  >
-                    {STATUS_CONFIG[activeAgenda.status]?.label}
-                  </Badge>
-                </div>
-                <DialogTitle className="text-lg sm:text-xl font-bold text-slate-900 leading-snug">
-                  {activeAgenda.judul}
-                </DialogTitle>
-              </DialogHeader>
-
-              <div className="space-y-3 py-2 text-sm text-slate-700">
-                {/* Tanggal & Rentang Waktu */}
-                <div className="flex items-start gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200/80">
-                  <CalendarIcon className="h-4 w-4 text-indigo-600 mt-0.5 shrink-0" />
-                  <div className="flex-1">
-                    <p className="font-semibold text-slate-800 text-xs sm:text-sm">
-                      {format(parseLocalDay(activeAgenda.tanggalMulai), "EEEE, d MMMM yyyy", {
-                        locale: idLocale,
-                      })}
-                      {activeAgenda.tanggalSelesai &&
-                        !isSameDay(
-                          parseLocalDay(activeAgenda.tanggalMulai),
-                          parseLocalDay(activeAgenda.tanggalSelesai)
-                        ) && (
-                          <span>
-                            {" s/d "}
-                            {format(
-                              parseLocalDay(activeAgenda.tanggalSelesai),
-                              "EEEE, d MMMM yyyy",
-                              {
-                                locale: idLocale,
-                              }
-                            )}
-                          </span>
-                        )}
-                    </p>
-                    {activeAgenda.spjMeta ? (
-                      <p className="text-xs text-indigo-700 font-semibold mt-0.5">
-                        Durasi Perjalanan: {activeAgenda.spjMeta.lamaPerjalanan} Hari • Angkutan:{" "}
-                        {activeAgenda.spjMeta.alatAngkut}
-                      </p>
-                    ) : (
-                      (activeAgenda.waktuMulai || activeAgenda.waktuSelesai) && (
-                        <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                          <Clock className="h-3 w-3" />
-                          {activeAgenda.waktuMulai || "00:00"}
-                          {activeAgenda.waktuSelesai
-                            ? ` - ${activeAgenda.waktuSelesai} WITA`
-                            : " WITA"}
-                        </p>
-                      )
-                    )}
-                  </div>
-                </div>
-
-                {/* Rute / Lokasi */}
-                {activeAgenda.lokasi && (
-                  <div className="flex items-center gap-2.5 px-1 text-slate-700 text-xs sm:text-sm">
-                    <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
-                    <span>
-                      Rute / Lokasi: <strong>{activeAgenda.lokasi}</strong>
-                    </span>
-                  </div>
-                )}
-
-                {/* Daftar Personel SPJ atau PIC */}
-                {activeAgenda.spjMeta?.rosterNames &&
-                activeAgenda.spjMeta.rosterNames.length > 0 ? (
-                  <div className="bg-indigo-50/50 p-3 rounded-lg border border-indigo-100 space-y-1.5">
-                    <p className="text-[11px] font-bold text-indigo-900 uppercase tracking-wider flex items-center gap-1.5">
-                      <Users className="w-3.5 h-3.5 text-indigo-600" />
-                      Personel Pelaksana ({activeAgenda.spjMeta.rosterNames.length} Orang)
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {activeAgenda.spjMeta.rosterNames.map((nama, idx) => (
-                        <span
-                          key={idx}
-                          className="text-xs bg-white text-slate-800 border border-indigo-200/80 px-2 py-0.5 rounded-md font-medium"
-                        >
-                          {idx + 1}. {nama}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  activeAgenda.pic && (
-                    <div className="flex items-center gap-2.5 px-1 text-slate-600 text-xs sm:text-sm">
-                      <User className="h-4 w-4 text-slate-400 shrink-0" />
-                      <span>
-                        PIC / Penanggung Jawab: <strong>{activeAgenda.pic}</strong>
-                      </span>
-                    </div>
-                  )
-                )}
-
-                {/* Perihal / Deskripsi */}
-                {activeAgenda.deskripsi && (
-                  <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
-                    <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-1">
-                      <FileText className="w-3 h-3" />
-                      {activeAgenda.isReadOnly ? "Perihal SPJ:" : "Deskripsi / Catatan:"}
-                    </p>
-                    <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
-                      {activeAgenda.deskripsi}
-                    </p>
-                  </div>
-                )}
-
-                {/* Meta Anggaran SPJ */}
-                {activeAgenda.spjMeta && (
-                  <div className="grid grid-cols-2 gap-2 p-2.5 bg-slate-50 rounded-lg border border-slate-200/70 text-xs">
-                    <div>
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase block">
-                        Total Biaya SPJ
-                      </span>
-                      <span className="font-mono font-bold text-slate-900 flex items-center gap-1 mt-0.5">
-                        <Wallet className="w-3 h-3 text-indigo-600" />
-                        {formatCurrency(activeAgenda.spjMeta.totalPengeluaran || 0)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase block">
-                        Status Pencairan
-                      </span>
-                      <span
-                        className={`inline-block mt-0.5 font-semibold ${
-                          activeAgenda.spjMeta.terbayar
-                            ? "text-emerald-700"
-                            : "text-amber-700"
-                        }`}
-                      >
-                        {activeAgenda.spjMeta.terbayar ? "Sudah Terbayar" : "Belum Terbayar"}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <DialogFooter className="flex items-center justify-between sm:justify-between border-t border-slate-100 pt-3">
-                {activeAgenda.isReadOnly && activeAgenda.spjId ? (
-                  <>
-                    <span className="text-[11px] text-slate-400 italic">
-                      Data bersumber dari modul SPJ
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsDetailOpen(false)}
-                      >
-                        Tutup
-                      </Button>
-                      <Link href={`/dashboard/spj/${activeAgenda.spjId}`}>
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="bg-indigo-600 hover:bg-indigo-700 text-white gap-1.5 font-semibold"
-                        >
-                          <span>Buka Detail SPJ</span>
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
-                    </div>
-                  </>
-                ) : (
-                  <>
+      {/* MODAL DETAIL AGENDA / PERJALANAN DINAS (BaseModal) */}
+      <BaseModal
+        open={isDetailOpen}
+        onOpenChange={setIsDetailOpen}
+        title={activeAgenda?.judul || "Detail Agenda"}
+        description={
+          activeAgenda
+            ? `${KATEGORI_CONFIG[activeAgenda.kategori]?.label || activeAgenda.kategori}${
+                activeAgenda.isReadOnly ? " • Data SPJ (Read-Only)" : ""
+              }`
+            : undefined
+        }
+        size="md"
+        headerActions={
+          activeAgenda ? (
+            <StatusBadge tone="neutral">
+              {STATUS_CONFIG[activeAgenda.status]?.label || activeAgenda.status}
+            </StatusBadge>
+          ) : undefined
+        }
+        footer={
+          activeAgenda ? (
+            <div className="w-full flex items-center justify-between gap-2">
+              {activeAgenda.isReadOnly && activeAgenda.spjId ? (
+                <>
+                  <span className="text-[11px] text-muted-foreground italic">
+                    Sumber: Modul SPJ
+                  </span>
+                  <div className="flex items-center gap-2">
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="outline"
                       size="sm"
-                      onClick={() => handleDelete(activeAgenda.id)}
-                      disabled={isPending}
-                      className="text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                      onClick={() => setIsDetailOpen(false)}
                     >
-                      <Trash2 className="h-4 w-4 mr-1.5" />
-                      Hapus
+                      Tutup
                     </Button>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsDetailOpen(false)}
-                      >
-                        Tutup
+                    <Link href={`/dashboard/spj/${activeAgenda.spjId}`}>
+                      <Button type="button" size="sm">
+                        Detail SPJ
+                        <ExternalLink className="size-3.5" />
                       </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => handleOpenEditModal(activeAgenda)}
-                        className="bg-primary hover:bg-primary/90 text-white"
-                      >
-                        <Edit2 className="h-3.5 w-3.5 mr-1.5" />
-                        Edit
-                      </Button>
-                    </div>
-                  </>
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleDelete(activeAgenda.id)}
+                    disabled={isPending}
+                  >
+                    <Trash2 className="size-3.5" />
+                    Hapus
+                  </Button>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setIsDetailOpen(false)}
+                    >
+                      Tutup
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => handleOpenEditModal(activeAgenda)}
+                    >
+                      <Edit2 className="size-3.5" />
+                      Edit
+                    </Button>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : undefined
+        }
+      >
+        {activeAgenda && (
+          <div className="space-y-3 text-xs sm:text-[13px] text-foreground">
+            {/* Tanggal & Rentang Waktu */}
+            <div className="flex items-start gap-3 bg-muted/40 p-3 rounded-lg border border-border/60">
+              <CalendarIcon className="size-4 text-primary mt-0.5 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-foreground">
+                  {format(parseLocalDay(activeAgenda.tanggalMulai), "EEEE, d MMMM yyyy", {
+                    locale: idLocale,
+                  })}
+                  {activeAgenda.tanggalSelesai &&
+                    !isSameDay(
+                      parseLocalDay(activeAgenda.tanggalMulai),
+                      parseLocalDay(activeAgenda.tanggalSelesai)
+                    ) && (
+                      <span>
+                        {" s/d "}
+                        {format(
+                          parseLocalDay(activeAgenda.tanggalSelesai),
+                          "EEEE, d MMMM yyyy",
+                          { locale: idLocale }
+                        )}
+                      </span>
+                    )}
+                </p>
+                {activeAgenda.spjMeta ? (
+                  <p className="text-xs text-primary font-medium mt-0.5">
+                    Durasi: {activeAgenda.spjMeta.lamaPerjalanan} Hari • Angkutan:{" "}
+                    {activeAgenda.spjMeta.alatAngkut}
+                  </p>
+                ) : (
+                  (activeAgenda.waktuMulai || activeAgenda.waktuSelesai) && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5 tabular-nums">
+                      <Clock className="size-3" />
+                      {activeAgenda.waktuMulai || "00:00"}
+                      {activeAgenda.waktuSelesai
+                        ? ` - ${activeAgenda.waktuSelesai} WITA`
+                        : " WITA"}
+                    </p>
+                  )
                 )}
-              </DialogFooter>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+              </div>
+            </div>
+
+            {/* Rute / Lokasi */}
+            {activeAgenda.lokasi && (
+              <div className="flex items-center gap-2.5 px-1 text-muted-foreground">
+                <MapPin className="size-4 shrink-0" />
+                <span>
+                  Rute / Lokasi: <strong className="text-foreground">{activeAgenda.lokasi}</strong>
+                </span>
+              </div>
+            )}
+
+            {/* Daftar Personel SPJ atau PIC */}
+            {activeAgenda.spjMeta?.rosterNames &&
+            activeAgenda.spjMeta.rosterNames.length > 0 ? (
+              <div className="bg-primary/5 p-3 rounded-lg border border-primary/15 space-y-1.5">
+                <p className="text-[11px] font-semibold text-primary uppercase tracking-wider flex items-center gap-1.5">
+                  <Users className="size-3.5" />
+                  Personel Pelaksana ({activeAgenda.spjMeta.rosterNames.length} Orang)
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {activeAgenda.spjMeta.rosterNames.map((nama, idx) => (
+                    <span
+                      key={idx}
+                      className="text-xs bg-card text-foreground border border-border/60 px-2 py-0.5 rounded-md font-medium"
+                    >
+                      {idx + 1}. {nama}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              activeAgenda.pic && (
+                <div className="flex items-center gap-2.5 px-1 text-muted-foreground">
+                  <User className="size-4 shrink-0" />
+                  <span>
+                    PIC / Penanggung Jawab:{" "}
+                    <strong className="text-foreground">{activeAgenda.pic}</strong>
+                  </span>
+                </div>
+              )
+            )}
+
+            {/* Perihal / Deskripsi */}
+            {activeAgenda.deskripsi && (
+              <div className="bg-muted/40 p-3 rounded-lg border border-border/60">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider mb-1 flex items-center gap-1">
+                  <FileText className="size-3" />
+                  {activeAgenda.isReadOnly ? "Perihal SPJ" : "Deskripsi / Catatan"}
+                </p>
+                <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
+                  {activeAgenda.deskripsi}
+                </p>
+              </div>
+            )}
+
+            {/* Meta Anggaran SPJ */}
+            {activeAgenda.spjMeta && (
+              <div className="grid grid-cols-2 gap-2 p-3 bg-muted/40 rounded-lg border border-border/60 text-xs">
+                <div>
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase block">
+                    Total Biaya SPJ
+                  </span>
+                  <span className="font-bold text-foreground flex items-center gap-1 mt-0.5 tabular-nums">
+                    <Wallet className="size-3 text-primary" />
+                    {formatCurrency(activeAgenda.spjMeta.totalPengeluaran || 0)}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-semibold text-muted-foreground uppercase block">
+                    Status Pencairan
+                  </span>
+                  <span
+                    className={`inline-block mt-0.5 font-semibold ${
+                      activeAgenda.spjMeta.terbayar
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {activeAgenda.spjMeta.terbayar ? "Sudah Terbayar" : "Belum Terbayar"}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </BaseModal>
 
       {/* MODAL FORM TAMBAH / EDIT AGENDA MANUAL */}
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>

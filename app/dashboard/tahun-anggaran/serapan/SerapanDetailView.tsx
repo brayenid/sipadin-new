@@ -3,10 +3,9 @@
 import { useState, useEffect } from "react";
 import { formatCurrency } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { PieChart, Pie, Cell, Tooltip as RechartsTooltip, Legend } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Card, CardContent } from "@/components/ui/card";
+import { SectionCard, StatusBadge, EmptyState } from "@/components/shared";
 
 type RekeningData = {
   id: string;
@@ -50,102 +49,140 @@ export default function SerapanDetailView({
   }, [initialData]);
 
   return (
-    <Card className="p-0 overflow-hidden">
-      <CardContent className="p-4 sm:p-6 bg-white min-h-[500px]">
-        {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mb-3" />
-            <p className="text-slate-500 font-medium">Memuat rincian...</p>
-          </div>
-        ) : !data || data.kegiatan.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-500">
-            <p>Tidak ada data kegiatan untuk tahun ini.</p>
-          </div>
-        ) : (
-          <div className="space-y-8 w-full pb-10">
-            {data.kegiatan.map((keg) => {
-              let kPagu = BigInt(0);
-              let kSisa = BigInt(0);
-              keg.subKegiatan.forEach((s) => {
-                s.rekening.forEach((r) => {
-                  kPagu += BigInt(r.saldoAwal);
-                  kSisa += BigInt(r.sisaSaldo);
-                });
+    <SectionCard contentClassName="min-h-[420px]">
+      {loading ? (
+        <div className="flex flex-col items-center justify-center py-16">
+          <Loader2 className="size-6 text-primary animate-spin mb-2" />
+          <p className="text-xs text-muted-foreground font-medium">Memuat rincian...</p>
+        </div>
+      ) : !data || data.kegiatan.length === 0 ? (
+        <EmptyState
+          title="Tidak ada data kegiatan"
+          description="Belum ada kegiatan yang tercatat untuk tahun anggaran ini."
+        />
+      ) : (
+        <div className="space-y-6 w-full">
+          {data.kegiatan.map((keg) => {
+            let kPagu = BigInt(0);
+            let kSisa = BigInt(0);
+            keg.subKegiatan.forEach((s) => {
+              s.rekening.forEach((r) => {
+                kPagu += BigInt(r.saldoAwal);
+                kSisa += BigInt(r.sisaSaldo);
               });
-              const kRealisasi = kPagu - kSisa;
-              const kPercent = kPagu > BigInt(0) ? Number((kRealisasi * BigInt(100)) / kPagu) : 0;
+            });
+            const kRealisasi = kPagu - kSisa;
+            const kPercent =
+              kPagu > BigInt(0) ? Number((kRealisasi * BigInt(100)) / kPagu) : 0;
 
-              return (
-                <div key={keg.id} className="mb-12">
-                  {/* Header Kegiatan */}
-                  <div className="pb-4 mb-2 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                    <div>
-                      <Badge variant="outline" className="mb-3 text-[10px] uppercase font-semibold text-slate-500 border-slate-200">
-                        Kegiatan
-                      </Badge>
-                      <h3 className="text-base font-bold text-slate-900 leading-tight">
-                        {keg.judulKegiatan}
-                      </h3>
-                      <p className="text-xs font-mono text-slate-500 mt-1">{keg.kodeKegiatan}</p>
+            return (
+              <div key={keg.id} className="space-y-3">
+                {/* Header Kegiatan */}
+                <div className="pb-2 flex flex-col md:flex-row md:items-end justify-between gap-3">
+                  <div>
+                    <StatusBadge tone="neutral" className="mb-1.5 uppercase text-[10px]">
+                      Kegiatan
+                    </StatusBadge>
+                    <h3 className="text-sm sm:text-base font-bold text-foreground leading-snug">
+                      {keg.judulKegiatan}
+                    </h3>
+                    <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                      {keg.kodeKegiatan}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 shrink-0 bg-muted/40 px-3 py-2 rounded-lg border border-border/50 w-full md:w-auto">
+                    <div className="flex flex-col items-start sm:items-end flex-1 sm:flex-none overflow-hidden">
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                        Pagu Kegiatan
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-foreground tabular-nums truncate w-full text-left sm:text-right">
+                        {formatCurrency(kPagu.toString())}
+                      </span>
                     </div>
-                    <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-6 shrink-0 bg-slate-50 px-3 sm:px-4 py-2 rounded-lg border border-slate-100 w-full md:w-auto">
-                      <div className="flex flex-col items-start sm:items-end flex-1 sm:flex-none overflow-hidden">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Pagu Kegiatan</span>
-                        <span className="text-xs sm:text-sm font-bold text-slate-700 truncate w-full text-left sm:text-right">{formatCurrency(kPagu.toString())}</span>
-                      </div>
-                      <div className="w-px h-8 bg-slate-200" />
-                      <div className="flex flex-col items-end shrink-0">
-                        <span className="text-[10px] text-slate-500 uppercase tracking-wider font-semibold">Terserap</span>
-                        <span className={`text-xs sm:text-sm font-bold ${kPercent < 50 ? 'text-red-600' : kPercent < 70 ? 'text-amber-600' : 'text-emerald-600'}`}>{kPercent.toFixed(1)}%</span>
-                      </div>
+                    <div className="w-px h-7 bg-border" />
+                    <div className="flex flex-col items-end shrink-0">
+                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-semibold">
+                        Terserap
+                      </span>
+                      <span
+                        className={`text-xs sm:text-sm font-bold tabular-nums ${
+                          kPercent < 50
+                            ? "text-destructive"
+                            : kPercent < 70
+                              ? "text-amber-600"
+                              : "text-emerald-600"
+                        }`}
+                      >
+                        {kPercent.toFixed(1)}%
+                      </span>
                     </div>
                   </div>
+                </div>
 
-                  {/* List Sub Kegiatan */}
-                  <div className="space-y-6">
-                    {keg.subKegiatan.map((sub) => {
-                      let sPagu = BigInt(0);
-                      let sSisa = BigInt(0);
-                      sub.rekening.forEach((r) => {
-                        sPagu += BigInt(r.saldoAwal);
-                        sSisa += BigInt(r.sisaSaldo);
-                      });
-                      const sRealisasi = sPagu - sSisa;
+                {/* List Sub Kegiatan */}
+                <div className="space-y-4">
+                  {keg.subKegiatan.map((sub) => {
+                    let sPagu = BigInt(0);
+                    let sSisa = BigInt(0);
+                    sub.rekening.forEach((r) => {
+                      sPagu += BigInt(r.saldoAwal);
+                      sSisa += BigInt(r.sisaSaldo);
+                    });
+                    const sRealisasi = sPagu - sSisa;
 
-                      const chartData = [
-                        { name: "Realisasi", value: Number(sRealisasi), fill: "#6366f1" },
-                        { name: "Sisa Saldo", value: Number(sSisa), fill: "#10b981" },
-                      ];
+                    const chartData = [
+                      { name: "Realisasi", value: Number(sRealisasi), fill: "#6366f1" },
+                      { name: "Sisa Saldo", value: Number(sSisa), fill: "#10b981" },
+                    ];
 
-                      const chartConfig = {
-                        realisasi: { label: "Realisasi", color: "#6366f1" },
-                        sisa: { label: "Sisa Saldo", color: "#10b981" },
-                      };
+                    const chartConfig = {
+                      realisasi: { label: "Realisasi", color: "#6366f1" },
+                      sisa: { label: "Sisa Saldo", color: "#10b981" },
+                    };
 
-                      return (
-                        <div key={sub.id} className="border border-slate-200 rounded-xl bg-white p-4 sm:p-5 flex flex-col xl:flex-row gap-6">
-                          {/* Kiri: Info & Chart */}
-                          <div className="flex flex-col w-full xl:w-80 shrink-0">
-                            <Badge variant="secondary" className="w-fit mb-3 text-[10px] bg-indigo-50 text-indigo-700 hover:bg-indigo-50 uppercase font-semibold">
-                              Sub Kegiatan
-                            </Badge>
-                            <div className="mb-4">
-                              <h4 className="font-semibold text-slate-800 text-sm leading-snug">
-                                {sub.judulSub}
-                              </h4>
-                              <p className="text-xs font-mono text-slate-500 mt-1">{sub.kodeSub}</p>
+                    return (
+                      <div
+                        key={sub.id}
+                        className="border border-border/60 rounded-xl bg-muted/20 p-3.5 sm:p-4 flex flex-col xl:flex-row gap-5"
+                      >
+                        {/* Kiri: Info & Chart */}
+                        <div className="flex flex-col w-full xl:w-72 shrink-0">
+                          <StatusBadge tone="primary" className="w-fit mb-2 uppercase text-[10px]">
+                            Sub Kegiatan
+                          </StatusBadge>
+                          <div className="mb-3">
+                            <h4 className="font-semibold text-foreground text-sm leading-snug">
+                              {sub.judulSub}
+                            </h4>
+                            <p className="text-xs font-mono text-muted-foreground mt-0.5">
+                              {sub.kodeSub}
+                            </p>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2 mb-4">
+                            <div className="bg-card p-2.5 rounded-lg border border-border/50 overflow-hidden">
+                              <p className="text-[10px] text-muted-foreground font-medium">
+                                Total Pagu
+                              </p>
+                              <p
+                                className="text-xs font-bold text-foreground tabular-nums truncate"
+                                title={formatCurrency(sPagu.toString())}
+                              >
+                                {formatCurrency(sPagu.toString())}
+                              </p>
                             </div>
-                            
-                            <div className="grid grid-cols-2 gap-2 sm:gap-3 mb-5">
-                              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 overflow-hidden">
-                                <p className="text-[10px] sm:text-[11px] text-slate-500 font-medium">Total Pagu</p>
-                                <p className="text-xs sm:text-sm font-bold text-slate-700 truncate" title={formatCurrency(sPagu.toString())}>{formatCurrency(sPagu.toString())}</p>
-                              </div>
-                              <div className="bg-indigo-50/50 p-2.5 rounded-lg border border-indigo-100/50 overflow-hidden">
-                                <p className="text-[10px] sm:text-[11px] text-indigo-500 font-medium">Realisasi</p>
-                                <p className="text-xs sm:text-sm font-bold text-indigo-700 truncate" title={formatCurrency(sRealisasi.toString())}>{formatCurrency(sRealisasi.toString())}</p>
-                              </div>
+                            <div className="bg-primary/5 p-2.5 rounded-lg border border-primary/15 overflow-hidden">
+                              <p className="text-[10px] text-primary font-medium">
+                                Realisasi
+                              </p>
+                              <p
+                                className="text-xs font-bold text-primary tabular-nums truncate"
+                                title={formatCurrency(sRealisasi.toString())}
+                              >
+                                {formatCurrency(sRealisasi.toString())}
+                              </p>
                             </div>
+                          </div>
 
                             {/* Chart Serapan */}
                             <div className="flex-1 min-h-[220px] bg-slate-50/50 rounded-xl border border-slate-100 p-2 sm:p-4 flex flex-col justify-center">
@@ -237,8 +274,7 @@ export default function SerapanDetailView({
               );
             })}
           </div>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </SectionCard>
   );
 }

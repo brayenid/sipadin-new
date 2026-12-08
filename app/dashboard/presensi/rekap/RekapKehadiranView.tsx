@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { SummaryGrid, SummaryCard, CompactSelect, DropdownButton } from "@/components/shared";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -746,131 +747,92 @@ export default function RekapKehadiranView({
   };
 
   return (
-    <div className="space-y-6 pb-20 lg:pb-0">
-      {/* 3 Summary KPI Cards (All bg-white, horizontal scroll on mobile) */}
-      <div className="flex sm:grid sm:grid-cols-3 gap-3 sm:gap-4 overflow-x-auto sm:overflow-visible pb-1.5 sm:pb-0 -mx-1 px-1 sm:mx-0 sm:px-0 snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <Card className="min-w-[260px] sm:min-w-0 snap-start flex-1 border-slate-200/60 bg-white shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-indigo-700 uppercase tracking-wider">
-                Total Agenda Dievaluasi
-              </p>
-              <p className="text-2xl font-black text-indigo-950 mt-0.5">{initialData.totalAgenda}</p>
-              <p className="text-[11px] text-indigo-600/80 mt-0.5">{totalOpd} Perangkat Daerah Terdata</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
-              <Calendar className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
+    <div className="space-y-4 pb-20 lg:pb-0">
+      {/* 3 Uniform Summary Cards (horizontal scroll on mobile, 3 cols on desktop) */}
+      <SummaryGrid columns={3}>
+        <SummaryCard
+          title="Total Agenda"
+          value={initialData.totalAgenda.toString()}
+          subtitle={`${totalOpd} Perangkat Daerah`}
+          icon={<Calendar />}
+          tone="primary"
+        />
+        <SummaryCard
+          title="Rata-rata Kehadiran"
+          value={`${avgKehadiran}%`}
+          subtitle="Hadir + Mewakili"
+          icon={<BarChart3 />}
+          tone="emerald"
+        />
+        <SummaryCard
+          title="Kepatuhan Tinggi (≥80%)"
+          value={`${topAttendance} OPD`}
+          subtitle="Disiplin kehadiran baik"
+          icon={<Award />}
+          tone="amber"
+        />
+      </SummaryGrid>
 
-        <Card className="min-w-[260px] sm:min-w-0 snap-start flex-1 border-slate-200/60 bg-white shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-emerald-700 uppercase tracking-wider">
-                Rata-rata Kehadiran OPD
-              </p>
-              <p className="text-2xl font-black text-emerald-950 mt-0.5">{avgKehadiran}%</p>
-              <p className="text-[11px] text-emerald-600/80 mt-0.5">Hadir Langsung + Mewakili</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-emerald-50 flex items-center justify-center text-emerald-600 shrink-0">
-              <BarChart3 className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="min-w-[260px] sm:min-w-0 snap-start flex-1 border-slate-200/60 bg-white shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-amber-700 uppercase tracking-wider">
-                Kepatuhan Tinggi (≥80%)
-              </p>
-              <p className="text-2xl font-black text-amber-950 mt-0.5">{topAttendance} OPD</p>
-              <p className="text-[11px] text-amber-600/80 mt-0.5">Tingkat Disiplin Kehadiran Baik</p>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center text-amber-600 shrink-0">
-              <Award className="w-5 h-5" />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tabs & Period Filter Layout */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white p-3 sm:p-4 rounded-xl border border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full md:w-auto">
+      {/* Tabs & Period Filter Layout (Transparan, Compact) */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full lg:w-auto">
           <TabsList className="mb-0">
-            <TabsTrigger value="opd" className="text-xs font-semibold">Rekap Per OPD</TabsTrigger>
-            <TabsTrigger value="pegawai" className="text-xs font-semibold">Rekap Per Pegawai</TabsTrigger>
+            <TabsTrigger value="opd" className="text-xs font-semibold">Per OPD</TabsTrigger>
+            <TabsTrigger value="pegawai" className="text-xs font-semibold">Per Pegawai</TabsTrigger>
           </TabsList>
         </Tabs>
 
-        {/* Filter Waktu: Tahun, Bulan, dan Rentang Tanggal */}
-        <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
-            <Filter className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Filter:</span>
-          </div>
-
-          {/* Selector Tahun */}
-          <select
+        {/* Filter Waktu & Kategori (CompactSelect h-9) */}
+        <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto">
+          <CompactSelect
+            aria-label="Filter tahun"
             value={selectedYear}
-            onChange={(e) => {
-              updateFilters({ tahun: e.target.value });
-            }}
-            className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 h-9"
-          >
-            {Array.from({ length: new Date().getFullYear() - 2024 + 2 }, (_, i) => 2024 + i)
+            onChange={(e) => updateFilters({ tahun: e.target.value })}
+            options={Array.from(
+              { length: new Date().getFullYear() - 2024 + 2 },
+              (_, i) => 2024 + i
+            )
               .reverse()
-              .map((yr) => (
-                <option key={yr} value={yr}>
-                  Tahun {yr}
-                </option>
-              ))}
-          </select>
+              .map((yr) => ({ value: String(yr), label: `TA ${yr}` }))}
+          />
 
-          {/* Selector Bulan */}
-          <select
+          <CompactSelect
+            aria-label="Filter bulan"
             value={isCustomRange ? "ALL" : selectedBulan}
             disabled={isCustomRange}
-            onChange={(e) => {
-              updateFilters({ bulan: e.target.value, startDate: "", endDate: "" });
-            }}
-            className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 h-9 disabled:opacity-50"
-          >
-            {NAMA_BULAN.map((b) => (
-              <option key={b.value} value={b.value}>
-                {b.label}
-              </option>
-            ))}
-          </select>
+            onChange={(e) =>
+              updateFilters({ bulan: e.target.value, startDate: "", endDate: "" })
+            }
+            options={NAMA_BULAN}
+          />
 
-          {/* Selector Kategori Agenda */}
-          <select
+          <CompactSelect
+            aria-label="Filter kategori"
             value={selectedKategori}
             onChange={(e) => updateFilters({ kategori: e.target.value })}
-            className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 h-9"
-          >
-            <option value="ALL">Semua Jenis Kegiatan</option>
-            <option value="RAPAT">Khusus Rapat Dinas</option>
-            <option value="RUTIN">Khusus Agenda Rutin</option>
-            <option value="APEL">Khusus Apel Gabungan</option>
-          </select>
+            options={[
+              { value: "ALL", label: "Semua Jenis" },
+              { value: "RAPAT", label: "Rapat Dinas" },
+              { value: "RUTIN", label: "Agenda Rutin" },
+              { value: "APEL", label: "Apel Gabungan" },
+            ]}
+          />
 
-          {/* Selector Status Kehadiran (Semua vs Hadir) */}
-          <select
+          <CompactSelect
+            aria-label="Filter kehadiran"
             value={selectedKehadiran}
             onChange={(e) => updateFilters({ kehadiran: e.target.value })}
-            className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white text-slate-800 font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-500 h-9"
-          >
-            <option value="ALL">Semua Data</option>
-            <option value="HADIR">Hadir Saja</option>
-          </select>
+            options={[
+              { value: "ALL", label: "Semua Data" },
+              { value: "HADIR", label: "Hadir Saja" },
+            ]}
+          />
 
           {/* Toggle Custom Rentang Tanggal */}
           <Button
             type="button"
             variant={isCustomRange ? "default" : "outline"}
-            size="sm"
+            size="default"
             onClick={() => {
               if (isCustomRange) {
                 setIsCustomRange(false);
@@ -881,11 +843,7 @@ export default function RekapKehadiranView({
                 setIsCustomRange(true);
               }
             }}
-            className={`text-xs! h-9 font-semibold ${
-              isCustomRange
-                ? "bg-indigo-600 hover:bg-indigo-700 text-white"
-                : "border-slate-200 text-slate-700 hover:bg-slate-50"
-            }`}
+            className="text-xs px-2.5"
           >
             <Calendar className="w-3.5 h-3.5 mr-1" />
             Rentang
@@ -928,7 +886,7 @@ export default function RekapKehadiranView({
 
         {/* 1. REKAP PER OPD */}
         <TabsContent value="opd">
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
+          <Card className="py-0 gap-0 overflow-hidden">
             <CardHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 bg-slate-50/40">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -941,101 +899,46 @@ export default function RekapKehadiranView({
                 </div>
 
                 <div className="hidden sm:flex items-center gap-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className="inline-flex items-center justify-center rounded-md text-xs font-semibold h-9 px-3 gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer transition-colors focus:outline-hidden"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Cetak & Ekspor Laporan</span>
-                      <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-64 p-1.5 shadow-lg rounded-xl border-slate-200">
-                      <DropdownMenuItem
-                        onClick={() => setIsCetakLengkapOpen(true)}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 focus:bg-indigo-50 focus:text-indigo-900"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <FileText className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Laporan Mode Lengkap</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Booklet kompilasi seluruh kegiatan & presensi</p>
-                        </div>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => setIsBagikanLiveOpen(true)}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 focus:bg-indigo-50 focus:text-indigo-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <BarChart3 className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug flex items-center gap-1.5">
-                            Live Monitor Pimpinan
-                            <span className="text-[9px] bg-indigo-600 text-white font-bold px-1.5 py-0.2 rounded-full">BARU</span>
-                          </p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Buka infografis live tanpa shell SIPADIN via token view</p>
-                        </div>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => setIsCetakGrafisOpen(true)}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-sky-50 hover:text-sky-900 focus:bg-sky-50 focus:text-sky-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Laporan Grafis (PDF)</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Infografis 2 lembar A4: KPI, Eselon, Top Pegawai &amp; 30 Kegiatan Ter-ramai</p>
-                        </div>
-                      </DropdownMenuItem>
-
-                      <a
-                        href={getExportPdfUrl("hierarki")}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-purple-50 hover:text-purple-900 focus:bg-purple-50 focus:text-purple-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <Download className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Download Laporan Hierarki PDF</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Unduh PDF: Rekap pegawai awal + Bulan &gt; Kegiatan &gt; Hadir</p>
-                        </div>
-                      </a>
-
-                      <a
-                        href={getExportPdfUrl("opd")}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-red-50 hover:text-red-900 focus:bg-red-50 focus:text-red-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-red-100 text-red-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <Download className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Download Ringkasan OPD PDF</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Unduh PDF: Laporan tabel & grafik rangking OPD</p>
-                        </div>
-                      </a>
-
-                      <DropdownMenuItem
-                        onClick={handleExportExcelOpd}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 focus:bg-emerald-50 focus:text-emerald-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <FileSpreadsheet className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Ekspor ke Excel (.xlsx)</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Unduh spreadsheet rekapitulasi OPD</p>
-                        </div>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <DropdownButton
+                    label="Laporan"
+                    icon={<FileText className="size-3.5" />}
+                    variant="default"
+                    size="sm"
+                    items={[
+                      {
+                        label: "Laporan Lengkap",
+                        icon: <FileText />,
+                        onClick: () => setIsCetakLengkapOpen(true),
+                      },
+                      {
+                        label: "Live Monitor Pimpinan",
+                        icon: <BarChart3 />,
+                        onClick: () => setIsBagikanLiveOpen(true),
+                      },
+                      {
+                        label: "Laporan Grafis (PDF)",
+                        icon: <ImageIcon />,
+                        onClick: () => setIsCetakGrafisOpen(true),
+                      },
+                      {
+                        label: "Hierarki (PDF)",
+                        icon: <Download />,
+                        separatorBefore: true,
+                        onClick: () => window.open(getExportPdfUrl("hierarki"), "_blank", "noreferrer"),
+                      },
+                      {
+                        label: "Ringkasan OPD (PDF)",
+                        icon: <Download />,
+                        onClick: () => window.open(getExportPdfUrl("opd"), "_blank", "noreferrer"),
+                      },
+                      {
+                        label: "Export Excel",
+                        icon: <FileSpreadsheet />,
+                        separatorBefore: true,
+                        onClick: handleExportExcelOpd,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </CardHeader>
@@ -1327,7 +1230,7 @@ export default function RekapKehadiranView({
 
         {/* 2. REKAP PER PEGAWAI */}
         <TabsContent value="pegawai">
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
+          <Card className="py-0 gap-0 overflow-hidden">
             <CardHeader className="px-4 py-4 sm:px-6 sm:py-5 border-b border-slate-100 bg-slate-50/40">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -1340,101 +1243,46 @@ export default function RekapKehadiranView({
                 </div>
 
                 <div className="hidden sm:flex items-center gap-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      className="inline-flex items-center justify-center rounded-md text-xs font-semibold h-9 px-3 gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer transition-colors focus:outline-hidden"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Cetak & Ekspor Laporan</span>
-                      <ChevronDown className="w-3.5 h-3.5 opacity-80" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-64 p-1.5 shadow-lg rounded-xl border-slate-200">
-                      <DropdownMenuItem
-                        onClick={() => setIsCetakLengkapOpen(true)}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 focus:bg-indigo-50 focus:text-indigo-900"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <FileText className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Laporan Mode Lengkap</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Booklet kompilasi seluruh kegiatan & presensi</p>
-                        </div>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => setIsBagikanLiveOpen(true)}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-indigo-50 hover:text-indigo-900 focus:bg-indigo-50 focus:text-indigo-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <BarChart3 className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug flex items-center gap-1.5">
-                            Live Monitor Pimpinan
-                            <span className="text-[9px] bg-indigo-600 text-white font-bold px-1.5 py-0.2 rounded-full">BARU</span>
-                          </p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Buka infografis live tanpa shell SIPADIN via token view</p>
-                        </div>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => setIsCetakGrafisOpen(true)}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-sky-50 hover:text-sky-900 focus:bg-sky-50 focus:text-sky-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Laporan Grafis (PDF)</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Infografis 2 lembar A4: KPI, Eselon, Top Pegawai &amp; 30 Kegiatan Ter-ramai</p>
-                        </div>
-                      </DropdownMenuItem>
-
-                      <a
-                        href={getExportPdfUrl("hierarki")}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-purple-50 hover:text-purple-900 focus:bg-purple-50 focus:text-purple-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-purple-100 text-purple-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <Download className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Download Laporan Hierarki PDF</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Unduh PDF: Rekap pegawai awal + Bulan &gt; Kegiatan &gt; Hadir</p>
-                        </div>
-                      </a>
-
-                      <a
-                        href={getExportPdfUrl("pegawai")}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-red-50 hover:text-red-900 focus:bg-red-50 focus:text-red-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-red-100 text-red-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <Download className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Download Ringkasan Pegawai PDF</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Unduh PDF: Laporan kepatuhan presensi pegawai</p>
-                        </div>
-                      </a>
-
-                      <DropdownMenuItem
-                        onClick={handleExportExcelPegawai}
-                        className="flex items-start gap-2.5 p-2 text-xs font-medium cursor-pointer rounded-lg text-slate-700 hover:bg-emerald-50 hover:text-emerald-900 focus:bg-emerald-50 focus:text-emerald-900 mt-0.5"
-                      >
-                        <div className="w-7 h-7 rounded-md bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
-                          <FileSpreadsheet className="w-3.5 h-3.5" />
-                        </div>
-                        <div className="flex-1">
-                          <p className="font-semibold text-slate-900 leading-snug">Ekspor ke Excel (.xlsx)</p>
-                          <p className="text-[10px] text-slate-500 mt-0.5 leading-tight">Unduh spreadsheet rekapitulasi pegawai</p>
-                        </div>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <DropdownButton
+                    label="Laporan"
+                    icon={<FileText className="size-3.5" />}
+                    variant="default"
+                    size="sm"
+                    items={[
+                      {
+                        label: "Laporan Lengkap",
+                        icon: <FileText />,
+                        onClick: () => setIsCetakLengkapOpen(true),
+                      },
+                      {
+                        label: "Live Monitor Pimpinan",
+                        icon: <BarChart3 />,
+                        onClick: () => setIsBagikanLiveOpen(true),
+                      },
+                      {
+                        label: "Laporan Grafis (PDF)",
+                        icon: <ImageIcon />,
+                        onClick: () => setIsCetakGrafisOpen(true),
+                      },
+                      {
+                        label: "Hierarki (PDF)",
+                        icon: <Download />,
+                        separatorBefore: true,
+                        onClick: () => window.open(getExportPdfUrl("hierarki"), "_blank", "noreferrer"),
+                      },
+                      {
+                        label: "Ringkasan Pegawai (PDF)",
+                        icon: <Download />,
+                        onClick: () => window.open(getExportPdfUrl("pegawai"), "_blank", "noreferrer"),
+                      },
+                      {
+                        label: "Export Excel",
+                        icon: <FileSpreadsheet />,
+                        separatorBefore: true,
+                        onClick: handleExportExcelPegawai,
+                      },
+                    ]}
+                  />
                 </div>
               </div>
             </CardHeader>
@@ -1970,27 +1818,55 @@ export default function RekapKehadiranView({
           title: "Opsi Ekspor Kehadiran",
           description: `Ekspor data presensi untuk tab ${activeTab === "opd" ? "Perangkat Daerah (OPD)" : "Pegawai"}`,
           children: (close) => (
-            <div className="space-y-2">
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setIsCetakLengkapOpen(true);
+                }}
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
+              >
+                <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <FileText className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">Laporan Lengkap</p>
+                  <p className="text-[11px] text-muted-foreground">Booklet kompilasi seluruh kegiatan &amp; presensi</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setIsBagikanLiveOpen(true);
+                }}
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
+              >
+                <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <BarChart3 className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">Live Monitor Pimpinan</p>
+                  <p className="text-[11px] text-muted-foreground">Buka infografis live via token view</p>
+                </div>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
                   close();
                   setIsCetakGrafisOpen(true);
                 }}
-                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors group text-left"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <ImageIcon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 group-hover:text-sky-600">
-                      Laporan Grafis (PDF)
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Infografis 2 lembar A4: KPI, Eselon, &amp; Top 30 Kegiatan
-                    </p>
-                  </div>
+                <div className="size-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <ImageIcon className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">Laporan Grafis (PDF)</p>
+                  <p className="text-[11px] text-muted-foreground">Infografis 2 lembar A4: KPI, Eselon &amp; Top 30</p>
                 </div>
               </button>
 
@@ -1999,20 +1875,14 @@ export default function RekapKehadiranView({
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => close()}
-                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors group text-left"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-                    <Download className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 group-hover:text-purple-600">
-                      Download Laporan Hierarki PDF
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Rekap awal pegawai &gt; Bulan &gt; Kegiatan &gt; Hadir
-                    </p>
-                  </div>
+                <div className="size-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0">
+                  <Download className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">Hierarki (PDF)</p>
+                  <p className="text-[11px] text-muted-foreground">Rekap pegawai &gt; Bulan &gt; Kegiatan &gt; Hadir</p>
                 </div>
               </a>
 
@@ -2021,20 +1891,16 @@ export default function RekapKehadiranView({
                 target="_blank"
                 rel="noreferrer"
                 onClick={() => close()}
-                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors group text-left"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
-                    <Download className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 group-hover:text-rose-600">
-                      Download Rekap PDF ({activeTab === "opd" ? "OPD" : "Pegawai"})
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Unduh langsung file laporan rekapitulasi ke perangkat
-                    </p>
-                  </div>
+                <div className="size-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0">
+                  <Download className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">
+                    Ringkasan {activeTab === "opd" ? "OPD" : "Pegawai"} (PDF)
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">Unduh langsung file laporan rekapitulasi</p>
                 </div>
               </a>
 
@@ -2048,20 +1914,14 @@ export default function RekapKehadiranView({
                     handleExportExcelPegawai();
                   }
                 }}
-                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors group text-left"
+                className="w-full flex items-center gap-3 p-2.5 rounded-xl hover:bg-muted/60 transition-colors text-left"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-                    <FileSpreadsheet className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-xs font-bold text-slate-900 group-hover:text-emerald-600">
-                      Ekspor ke Excel
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      Unduh data mentah rekapitulasi ke file spreadsheet .xlsx
-                    </p>
-                  </div>
+                <div className="size-8 rounded-lg bg-muted text-foreground flex items-center justify-center shrink-0">
+                  <FileSpreadsheet className="size-4" />
+                </div>
+                <div>
+                  <p className="text-xs font-semibold text-foreground">Export Excel</p>
+                  <p className="text-[11px] text-muted-foreground">Unduh spreadsheet rekapitulasi (.xlsx)</p>
                 </div>
               </button>
             </div>

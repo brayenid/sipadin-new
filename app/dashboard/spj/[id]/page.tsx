@@ -3,12 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { redirect, notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import SpjDetailTabs from "./SpjDetailTabs";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
 import { serializeBigInt } from "@/lib/utils";
 import { formatWita } from "@/lib/date-utils";
 import { isSpjHidden } from "@/lib/spj-visibility";
 import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
+import { PageShell, PageHeader } from "@/components/shared";
 
 export const metadata = {
   title: "Detail SPJ - SIPADIN",
@@ -105,51 +104,52 @@ export default async function SpjDetailPage(props: { params: Promise<{ id: strin
   const serializedVendorList = serializeBigInt(vendorList);
   const serializedTahunAnggarans = serializeBigInt(tahunAnggarans);
 
+  const jenisLabel =
+    spj.jenisSpj === "MAKAN_MINUM"
+      ? "Makan/Minum & ATK"
+      : spj.jenisSpj === "PERJADIN"
+      ? "Perjalanan Dinas"
+      : spj.jenisSpj;
+
   return (
-    <div className="p-4 sm:p-8 space-y-4 pb-24 lg:pb-0">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-1.5 text-sm text-slate-500">
-        <Link
-          href="/dashboard/spj"
-          className="hover:text-slate-900 transition-colors flex items-center gap-1"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          SPJ
-        </Link>
-        <span>/</span>
-        <span className="font-medium text-slate-900">Rincian</span>
-      </div>
-
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 bg-white p-3 sm:p-5 rounded-lg border border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-        <div>
-          <div className="flex items-center gap-2 sm:gap-3">
-            <h2 className="text-sm font-extrabold sm:text-lg sm:font-semibold text-slate-800">Detail SPJ</h2>
-            <Badge variant="outline" className="text-[10px] sm:text-xs px-1.5 py-0 sm:px-2.5 sm:py-0.5 text-slate-500 bg-slate-50">{spj.jenisSpj === 'MAKAN_MINUM' ? 'Makan/Minum Rapat & ATK' : (spj.jenisSpj === 'PERJADIN' ? 'Perjalanan Dinas' : spj.jenisSpj)}</Badge>
+    <PageShell>
+      <PageHeader
+        title="Detail SPJ"
+        backHref="/dashboard/spj"
+        badge={
+          <Badge variant="outline" className="text-[11px] font-medium text-slate-600 bg-slate-50">
+            {jenisLabel}
+          </Badge>
+        }
+        description={
+          spj.perihal
+            ? `${spj.perihal} • ${formatWita(spj.tanggalSpj, "dd MMM yyyy")}`
+            : formatWita(spj.tanggalSpj, "dd MMMM yyyy")
+        }
+        actions={
+          <div className="surface-card px-3.5 py-2 rounded-xl flex items-center justify-between sm:block sm:text-right w-full sm:w-auto">
+            <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">
+              Total Pengajuan
+            </p>
+            <p className="text-base sm:text-lg font-bold text-slate-900 tabular-nums">
+              {new Intl.NumberFormat("id-ID", {
+                style: "currency",
+                currency: "IDR",
+                maximumFractionDigits: 0,
+              }).format(Number(spj.totalPengeluaran))}
+            </p>
           </div>
-          {spj.perihal && (
-            <p className="text-[10px] font-medium sm:text-sm text-slate-700 mt-0.5 sm:mt-1">Perihal: {spj.perihal}</p>
-          )}
-          <p className="text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1.5">
-            {formatWita(spj.tanggalSpj, "dd MMMM yyyy")}
-          </p>
-        </div>
-        <div className="text-left sm:text-right bg-slate-50 py-1.5 px-3 sm:py-2 sm:px-4 rounded-md border border-slate-200/60 w-full md:w-auto flex justify-between sm:block items-center">
-          <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-0 sm:mb-0.5">Total Pengajuan</p>
-          <p className="text-base font-extrabold sm:text-lg sm:font-bold text-slate-900">
-            {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(Number(spj.totalPengeluaran))}
-          </p>
-        </div>
-      </div>
-
-      <SpjDetailTabs 
-        spj={serializedSpj} 
-        pegawaiList={serializedPegawaiList} 
-        vendorList={serializedVendorList} 
-        tahunAnggarans={serializedTahunAnggarans} 
+        }
       />
 
-      {/* Floating Hamburger Menu for Mobile */}
+      <SpjDetailTabs
+        spj={serializedSpj}
+        pegawaiList={serializedPegawaiList}
+        vendorList={serializedVendorList}
+        tahunAnggarans={serializedTahunAnggarans}
+      />
+
       <MobileBottomNav />
-    </div>
+    </PageShell>
   );
 }

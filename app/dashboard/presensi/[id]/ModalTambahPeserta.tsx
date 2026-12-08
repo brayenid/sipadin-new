@@ -3,20 +3,12 @@
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { addPesertaBulkToAgenda } from "@/app/actions/absensi";
-import { Loader2, UserPlus, Check, Search } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
+import { BaseModal, CompactSelect, StatusBadge, EmptyState } from "@/components/shared";
+import { addPesertaBulkToAgenda } from "@/app/actions/absensi";
+import { Loader2, Search, Users } from "lucide-react";
 
 type PegawaiMaster = {
   id: string;
@@ -46,22 +38,18 @@ export default function ModalTambahPeserta({
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [filterEselonGroup, setFilterEselonGroup] = useState<string>("ALL"); // ALL, I, II, III, IV, OTHER
-
-  // Lazy Load State
+  const [filterEselonGroup, setFilterEselonGroup] = useState<string>("ALL");
   const [displayLimit, setDisplayLimit] = useState(60);
 
   useEffect(() => {
     setDisplayLimit(60);
   }, [search, filterEselonGroup, isOpen]);
 
-  // Filter pegawai yang belum ditambahkan
   const availablePegawai = allPegawai.filter(
     (p) => !existingPegawaiIds.includes(p.id)
   );
 
   const filteredPegawai = availablePegawai.filter((p) => {
-    // 1. Filter Search
     const matchSearch =
       p.nama.toLowerCase().includes(search.toLowerCase()) ||
       p.jabatan.toLowerCase().includes(search.toLowerCase()) ||
@@ -69,25 +57,14 @@ export default function ModalTambahPeserta({
 
     if (!matchSearch) return false;
 
-    // 2. Filter Eselon Group (I, II, III, IV)
     const eselonLower = p.eselon ? p.eselon.toLowerCase() : "";
-    if (filterEselonGroup === "I") {
-      return eselonLower.startsWith("i.") || eselonLower === "i";
-    }
-    if (filterEselonGroup === "II") {
-      return eselonLower.startsWith("ii.") || eselonLower === "ii";
-    }
-    if (filterEselonGroup === "III") {
-      return eselonLower.startsWith("iii.") || eselonLower === "iii";
-    }
-    if (filterEselonGroup === "IV") {
-      return eselonLower.startsWith("iv.") || eselonLower === "iv";
-    }
+    if (filterEselonGroup === "I") return eselonLower.startsWith("i.") || eselonLower === "i";
+    if (filterEselonGroup === "II") return eselonLower.startsWith("ii.") || eselonLower === "ii";
+    if (filterEselonGroup === "III") return eselonLower.startsWith("iii.") || eselonLower === "iii";
+    if (filterEselonGroup === "IV") return eselonLower.startsWith("iv.") || eselonLower === "iv";
     if (filterEselonGroup === "OTHER") {
-      // Non-eselon atau yang tidak memiliki data eselon
       return !p.eselon || eselonLower === "non_eselon" || eselonLower === "lainnya";
     }
-
     return true;
   });
 
@@ -114,8 +91,7 @@ export default function ModalTambahPeserta({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (selectedIds.length === 0) {
       toast.error("Pilih minimal satu pegawai");
       return;
@@ -137,161 +113,157 @@ export default function ModalTambahPeserta({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col p-6">
-        <DialogHeader className="shrink-0 pb-3 border-b border-slate-100">
-          <DialogTitle className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <UserPlus className="w-4 h-4 text-indigo-600" />
-            Tambah Pegawai (Bulk Insert)
-          </DialogTitle>
-          <DialogDescription className="text-xs text-slate-500">
-            Centang pegawai yang ingin ditambahkan secara massal ke dalam daftar kehadiran agenda.
-          </DialogDescription>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0 space-y-4 pt-4">
-          {/* Pencarian dan Filter Eselon */}
-          <div className="shrink-0 space-y-2.5">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div className="sm:col-span-2 relative">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400" />
-                <Input
-                  placeholder="Cari nama, jabatan, atau instansi..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="pl-8 text-xs h-8"
-                />
-              </div>
-
-              <div>
-                <Select
-                  value={filterEselonGroup}
-                  onValueChange={(val) => {
-                    setFilterEselonGroup(val || "ALL");
-                    setSelectedIds([]); // Reset seleksi saat ganti filter eselon
-                  }}
-                >
-                  <SelectTrigger className="text-xs h-8">
-                    <SelectValue placeholder="Filter Eselon" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">Semua Eselon</SelectItem>
-                    <SelectItem value="I">Eselon I</SelectItem>
-                    <SelectItem value="II">Eselon II</SelectItem>
-                    <SelectItem value="III">Eselon III</SelectItem>
-                    <SelectItem value="IV">Eselon IV</SelectItem>
-                    <SelectItem value="OTHER">Lainnya / Staf</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            {/* Tombol Pilih Semua */}
-            {filteredPegawai.length > 0 && (
-              <div className="flex items-center justify-between mt-3 px-1">
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="select-all"
-                    checked={
-                      filteredPegawai.length > 0 &&
-                      selectedIds.length === filteredPegawai.length
-                    }
-                    onCheckedChange={handleSelectAll}
-                  />
-                  <Label htmlFor="select-all" className="text-xs font-semibold text-slate-700 cursor-pointer">
-                    Pilih Semua Hasil Filter ({filteredPegawai.length})
-                  </Label>
-                </div>
-                <span className="text-xs font-bold text-indigo-600">
-                  {selectedIds.length} Terpilih
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* List Pegawai */}
-          <div
-            onScroll={handleScroll}
-            className="flex-1 min-h-0 overflow-y-auto border border-slate-200 rounded-lg divide-y divide-slate-100 bg-slate-50/30"
+    <BaseModal
+      open={isOpen}
+      onOpenChange={(open) => !open && !loading && onClose()}
+      title="Tambah Pegawai"
+      description="Centang pegawai yang ingin ditambahkan ke dalam daftar kehadiran agenda."
+      size="md"
+      footer={
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onClose}
+            disabled={loading}
           >
-            {filteredPegawai.length === 0 ? (
-              <div className="p-8 text-center text-xs text-slate-400">
-                {availablePegawai.length === 0
-                  ? "Semua pegawai master sudah terdaftar di agenda ini"
-                  : "Tidak ada pegawai yang sesuai dengan filter pencarian / eselon"}
-              </div>
-            ) : (
-              <>
-                {visiblePegawai.map((p) => {
-                  const isSelected = selectedIds.includes(p.id);
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={() => toggleSelect(p.id)}
-                      className={`p-3 text-xs flex items-start gap-3 transition-colors cursor-pointer ${
-                        isSelected ? "bg-indigo-50/50" : "hover:bg-slate-100/75"
-                      }`}
-                    >
-                      <Checkbox
-                        checked={isSelected}
-                        onCheckedChange={() => toggleSelect(p.id)}
-                        className="mt-0.5"
-                        onClick={(e) => e.stopPropagation()}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-semibold text-slate-900">
-                            {p.nama}
-                          </span>
-                          {p.eselon && (
-                            <Badge variant="outline" className="text-[9px] px-1 py-0 border-slate-300 text-slate-500 font-medium">
-                              Eselon {p.eselon}
-                            </Badge>
-                          )}
-                          {p.wajibAbsenOpd && (
-                            <Badge variant="outline" className="text-[9px] px-1 py-0 bg-emerald-50 border-emerald-200 text-emerald-700">
-                              Wajib Absen
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-slate-500 truncate mt-0.5">{p.jabatan}</p>
-                        <p className="text-slate-400 text-[10px] truncate">{p.instansi}</p>
+            Batal
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSubmit}
+            disabled={loading || selectedIds.length === 0}
+          >
+            {loading && <Loader2 className="size-3.5 animate-spin" />}
+            Tambah {selectedIds.length > 0 ? `(${selectedIds.length})` : ""}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col space-y-3">
+        {/* Pencarian & Filter Eselon (Unified h-9) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div className="sm:col-span-2 relative">
+            <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Cari nama, jabatan, atau instansi..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-8 text-xs h-9"
+            />
+          </div>
+
+          <CompactSelect
+            aria-label="Filter Eselon"
+            value={filterEselonGroup}
+            onChange={(e) => {
+              setFilterEselonGroup(e.target.value);
+              setSelectedIds([]);
+            }}
+            options={[
+              { value: "ALL", label: "Semua Eselon" },
+              { value: "I", label: "Eselon I" },
+              { value: "II", label: "Eselon II" },
+              { value: "III", label: "Eselon III" },
+              { value: "IV", label: "Eselon IV" },
+              { value: "OTHER", label: "Lainnya / Staf" },
+            ]}
+          />
+        </div>
+
+        {/* Pilih Semua */}
+        {filteredPegawai.length > 0 && (
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="select-all-peserta"
+                checked={
+                  filteredPegawai.length > 0 &&
+                  selectedIds.length === filteredPegawai.length
+                }
+                onCheckedChange={handleSelectAll}
+              />
+              <Label
+                htmlFor="select-all-peserta"
+                className="text-xs font-medium text-foreground cursor-pointer tabular-nums"
+              >
+                Pilih Semua ({filteredPegawai.length})
+              </Label>
+            </div>
+            <span className="text-xs font-semibold text-primary tabular-nums">
+              {selectedIds.length} Terpilih
+            </span>
+          </div>
+        )}
+
+        {/* List Pegawai */}
+        <div
+          onScroll={handleScroll}
+          className="max-h-[45dvh] overflow-y-auto border border-border/60 rounded-lg divide-y divide-border/50 bg-muted/20"
+        >
+          {filteredPegawai.length === 0 ? (
+            <EmptyState
+              icon={<Users />}
+              title={
+                availablePegawai.length === 0
+                  ? "Semua pegawai sudah terdaftar"
+                  : "Tidak ditemukan"
+              }
+              description={
+                availablePegawai.length === 0
+                  ? "Seluruh pegawai master sudah masuk ke agenda ini."
+                  : "Coba ubah kata kunci pencarian atau filter eselon."
+              }
+              className="py-8"
+            />
+          ) : (
+            <>
+              {visiblePegawai.map((p) => {
+                const isSelected = selectedIds.includes(p.id);
+                return (
+                  <div
+                    key={p.id}
+                    onClick={() => toggleSelect(p.id)}
+                    className={`p-2.5 text-xs flex items-start gap-2.5 transition-colors cursor-pointer ${
+                      isSelected ? "bg-primary/8" : "hover:bg-muted/50"
+                    }`}
+                  >
+                    <Checkbox
+                      checked={isSelected}
+                      onCheckedChange={() => toggleSelect(p.id)}
+                      className="mt-0.5"
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-semibold text-foreground">
+                          {p.nama}
+                        </span>
+                        {p.eselon && (
+                          <StatusBadge tone="neutral" className="text-[10px] py-0">
+                            Eselon {p.eselon}
+                          </StatusBadge>
+                        )}
                       </div>
+                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                        {p.jabatan} {p.instansi ? `• ${p.instansi}` : ""}
+                      </p>
                     </div>
-                  );
-                })}
-
-                {/* Lazy Load Indicator */}
-                {displayLimit < filteredPegawai.length && (
-                  <div className="p-2.5 text-center text-[11px] text-slate-500 font-medium flex items-center justify-center gap-2 bg-white/80 border-t border-slate-100">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
-                    <span>Menampilkan {visiblePegawai.length} dari {filteredPegawai.length} pegawai (gulir ke bawah untuk memuat lagi)...</span>
                   </div>
-                )}
-              </>
-            )}
-          </div>
+                );
+              })}
 
-          <div className="shrink-0 flex justify-end gap-2 pt-3 border-t">
-            <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={loading}>
-              Batal
-            </Button>
-            <Button
-              type="submit"
-              size="sm"
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold"
-              disabled={loading || selectedIds.length === 0}
-            >
-              {loading ? (
-                <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-              ) : (
-                <UserPlus className="w-4 h-4 mr-1" />
+              {displayLimit < filteredPegawai.length && (
+                <div className="p-2.5 text-center text-[11px] text-muted-foreground">
+                  Scroll untuk memuat lebih banyak...
+                </div>
               )}
-              Tambahkan ({selectedIds.length})
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+            </>
+          )}
+        </div>
+      </div>
+    </BaseModal>
   );
 }

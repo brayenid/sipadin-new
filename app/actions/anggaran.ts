@@ -470,9 +470,6 @@ export async function adjustPaguRekening(
   }
 
   const newSisaSaldo = rek.sisaSaldo + selisih;
-  if (newSisaSaldo < BigInt(0)) {
-    throw new Error("Pengurangan pagu melebihi sisa saldo anggaran yang belum terpakai!");
-  }
 
   await prisma.$transaction(async (tx) => {
     await tx.kodeRekening.update({

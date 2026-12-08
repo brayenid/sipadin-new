@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
+import { BaseModal } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -145,25 +139,14 @@ export default function BagikanRekapLiveModal({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl bg-white p-0 gap-0 overflow-hidden rounded-2xl border border-slate-200 shadow-2xl">
-        <DialogHeader className="p-5 border-b border-slate-100 bg-slate-50/70">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
-              <Tv2 className="w-5 h-5" />
-            </div>
-            <div>
-              <DialogTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
-                Tautan Live Monitor Pimpinan
-              </DialogTitle>
-              <DialogDescription className="text-xs text-slate-500 mt-0.5">
-                Bagikan live infografis tanpa shell SIPADIN untuk layar monitor TV atau perangkat pimpinan.
-              </DialogDescription>
-            </div>
-          </div>
-        </DialogHeader>
-
-        <div className="p-5 space-y-5 max-h-[80vh] overflow-y-auto">
+    <BaseModal
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Tautan Live Monitor Pimpinan"
+      description="Bagikan live infografis tanpa shell SIPADIN untuk layar monitor TV atau perangkat pimpinan."
+      size="lg"
+    >
+      <div className="space-y-4">
           {/* Box Parameter Aktif */}
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5 space-y-2 text-xs">
             <div className="flex items-center justify-between text-slate-600 font-medium">
@@ -346,7 +329,6 @@ export default function BagikanRekapLiveModal({
             )}
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+    </BaseModal>
   );
 }

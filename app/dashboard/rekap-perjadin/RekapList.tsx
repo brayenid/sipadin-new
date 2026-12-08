@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { CompactSelect } from "@/components/shared";
 import {
   ChevronDown,
   MapPin,
@@ -145,67 +146,58 @@ export default function RekapList({
 
   return (
     <div>
-      {/* TOOLBAR FILTER & SORT (COMPACT & UNIFIED) */}
-      <div className="p-3 sm:p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      {/* TOOLBAR FILTER & SORT (COMPACT & UNIFIED h-9) */}
+      <div className="p-3 sm:p-3.5 border-b border-border/60 bg-muted/25 flex flex-col lg:flex-row lg:items-center justify-between gap-2">
         {/* Search */}
-        <div className="relative flex-1 max-w-sm">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+        <div className="relative flex-1 max-w-xs">
+          <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari nama, NIP, jabatan..."
-            className="pl-8 h-8 text-xs bg-white border-slate-200/90 shadow-none focus-visible:ring-1 focus-visible:ring-indigo-400"
+            className="pl-8 h-9 text-xs bg-card"
           />
         </div>
 
-        {/* Compact Segmented Filter Group */}
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
-          {/* Segmented Controls Wrapper */}
-          <div className="inline-flex items-center bg-white border border-slate-200/90 rounded-lg p-0.5 shadow-none divide-x divide-slate-200 w-full sm:w-auto overflow-x-auto">
-            {/* Filter Scope Pegawai */}
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 shrink-0">
-              <Users className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <select
-                value={filterScope}
-                onChange={(e) => setFilterScope(e.target.value as FilterScope)}
-                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer py-1 pr-1"
-              >
-                <option value="internal">Pegawai Internal Saja</option>
-                <option value="all">Semua Pegawai (Internal + Eksternal)</option>
-                <option value="overlimit">⚠️ Over Limit (&gt;15×)</option>
-              </select>
-            </div>
-
-            {/* Filter Jenis Anggaran */}
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 shrink-0">
-              <Filter className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <select
-                value={filterBiaya}
-                onChange={(e) => setFilterBiaya(e.target.value as FilterBiaya)}
-                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer py-1 pr-1"
-              >
-                <option value="all">Semua Biaya (Total)</option>
-                <option value="uang_harian">Hanya Uang Harian</option>
-              </select>
-            </div>
-
-            {/* Sort By */}
-            <div className="flex items-center gap-1.5 px-2.5 py-0.5 shrink-0">
-              <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortKey)}
-                className="text-xs font-semibold text-slate-700 bg-transparent focus:outline-none cursor-pointer py-1 pr-1"
-              >
-                <option value="count">Frekuensi Terbanyak</option>
-                <option value="totalHari">Total Hari Dinas</option>
-                <option value="anggaran">
-                  Besaran Anggaran {filterBiaya === "uang_harian" ? "(Uang Harian)" : "(Total)"}
-                </option>
-                <option value="nama">Nama (A - Z)</option>
-              </select>
-            </div>
-          </div>
+        {/* Compact Reusable Selectors */}
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5">
+          <CompactSelect
+            aria-label="Filter pegawai"
+            icon={<Users />}
+            value={filterScope}
+            onChange={(e) => setFilterScope(e.target.value as FilterScope)}
+            options={[
+              { value: "internal", label: "Internal" },
+              { value: "all", label: "Semua" },
+              { value: "overlimit", label: "Over Limit (>15×)" },
+            ]}
+          />
+          <CompactSelect
+            aria-label="Filter biaya"
+            icon={<Filter />}
+            value={filterBiaya}
+            onChange={(e) => setFilterBiaya(e.target.value as FilterBiaya)}
+            options={[
+              { value: "all", label: "Total Biaya" },
+              { value: "uang_harian", label: "Uang Harian" },
+            ]}
+          />
+          <CompactSelect
+            aria-label="Urutkan"
+            icon={<ArrowUpDown />}
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            containerClassName="col-span-2 sm:col-span-1"
+            options={[
+              { value: "count", label: "Frekuensi" },
+              { value: "totalHari", label: "Total Hari" },
+              {
+                value: "anggaran",
+                label: filterBiaya === "uang_harian" ? "Uang Harian" : "Anggaran",
+              },
+              { value: "nama", label: "Nama (A-Z)" },
+            ]}
+          />
         </div>
       </div>
 

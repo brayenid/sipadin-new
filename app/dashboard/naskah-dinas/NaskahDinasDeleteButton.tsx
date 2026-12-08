@@ -1,62 +1,96 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Trash2, Loader2 } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { deleteNaskahDinas } from "@/app/actions/naskah-dinas"
-import { toast } from "sonner"
-import { useRouter } from "next/navigation"
+import { useState } from "react";
+import { Trash2, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { BaseModal } from "@/components/shared";
+import { deleteNaskahDinas } from "@/app/actions/naskah-dinas";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
-export default function NaskahDinasDeleteButton({ id }: { id: string }) {
-  const [loading, setLoading] = useState(false)
-  const [open, setOpen] = useState(false)
-  const router = useRouter()
+interface NaskahDinasDeleteButtonProps {
+  id: string;
+  redirectAfterDelete?: boolean;
+}
+
+export default function NaskahDinasDeleteButton({
+  id,
+  redirectAfterDelete = false,
+}: NaskahDinasDeleteButtonProps) {
+  const [loading, setLoading] = useState(false);
+  const [open, setOpen] = useState(false);
+  const router = useRouter();
 
   const handleDelete = async () => {
-    setLoading(true)
+    setLoading(true);
     try {
-      await deleteNaskahDinas(id)
-      toast.success("Dokumen berhasil dihapus")
-      setOpen(false)
-      router.refresh()
-    } catch (error: any) {
-      toast.error(error.message || "Gagal menghapus dokumen")
+      await deleteNaskahDinas(id);
+      toast.success("Dokumen berhasil dihapus");
+      setOpen(false);
+      if (redirectAfterDelete) {
+        router.push("/dashboard/naskah-dinas");
+      } else {
+        router.refresh();
+      }
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : "Gagal menghapus dokumen";
+      toast.error(msg);
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger className="inline-flex shrink-0 items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 text-red-500 hover:text-red-600 hover:bg-red-50 h-8 w-8 cursor-pointer">
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={() => setOpen(true)}
+        className="shadow-none text-destructive hover:text-destructive hover:bg-destructive/5 border-destructive/20"
+      >
         <Trash2 className="w-4 h-4" />
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Hapus Dokumen?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Tindakan ini tidak dapat dibatalkan. Dokumen tata naskah dinas ini akan dihapus secara permanen dari sistem.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Batal</AlertDialogCancel>
-          <Button variant="destructive" onClick={handleDelete} disabled={loading}>
-            {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
-            Hapus
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  )
+        Hapus
+      </Button>
+
+      <BaseModal
+        open={open}
+        onOpenChange={setOpen}
+        title="Hapus Dokumen?"
+        description="Tindakan ini tidak dapat dibatalkan. Dokumen tata naskah dinas ini akan dihapus secara permanen dari sistem."
+        size="sm"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              disabled={loading}
+              className="shadow-none"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleDelete}
+              disabled={loading}
+              className="shadow-none"
+            >
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Trash2 className="w-4 h-4" />
+              )}
+              Hapus
+            </Button>
+          </>
+        }
+      >
+        <p className="text-xs text-slate-500">
+          Pastikan Anda sudah mengunduh salinan PDF jika dokumen ini masih diperlukan.
+        </p>
+      </BaseModal>
+    </>
+  );
 }

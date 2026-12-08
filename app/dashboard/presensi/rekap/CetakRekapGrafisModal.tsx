@@ -2,12 +2,7 @@
 
 import { useMemo, useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { BaseModal } from "@/components/shared";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -187,19 +182,16 @@ export default function CetakRekapGrafisModal({
   }, [selectedUnits]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[94vw] !max-w-[94vw] sm:!max-w-[94vw] h-[92vh] flex flex-col p-4 sm:p-6 bg-white">
-        <DialogHeader className="pb-3 border-b shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <DialogTitle className="text-base sm:text-lg font-bold text-slate-900">
-              Laporan Grafis Rekapitulasi Kehadiran (PDF A4 — 2 Lembar)
-            </DialogTitle>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Lembar 1: Ringkasan Eksekutif &amp; Peringkat • Lembar 2: 30 Besar Kegiatan Ter-ramai Dihadiri
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 mr-8 shrink-0">
+    <BaseModal
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Laporan Grafis Rekapitulasi (PDF A4)"
+      description="Lembar 1: Ringkasan Eksekutif & Peringkat • Lembar 2: 30 Besar Kegiatan"
+      size="full"
+      disableMobileDrawer
+      bodyClassName="flex flex-col p-3 sm:p-4 space-y-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
             {/* Popover Filter Cekbox Unit / OPD */}
             <Popover>
               <PopoverTrigger
@@ -312,10 +304,9 @@ export default function CetakRekapGrafisModal({
               <span>Hanya Undangan</span>
             </label>
           </div>
-        </DialogHeader>
 
         {/* PDF Viewer Bawaan Browser */}
-        <div className="flex-1 w-full mt-3 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+        <div className="flex-1 w-full rounded-lg overflow-hidden border border-border/60 bg-muted/30 min-h-[400px]">
           {isOpen && grafisData && (
             <PDFViewer
               key={`${selectedUnits.join(",")}-${onlyInvited}`}
@@ -334,7 +325,6 @@ export default function CetakRekapGrafisModal({
             </PDFViewer>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+    </BaseModal>
   );
 }

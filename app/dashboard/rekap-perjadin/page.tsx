@@ -1,9 +1,14 @@
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { ChevronLeft, Users, AlertTriangle } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Users, AlertTriangle, ClipboardList, Wallet } from "lucide-react";
+import {
+  PageShell,
+  PageHeader,
+  SummaryGrid,
+  SummaryCard,
+  SectionCard,
+} from "@/components/shared";
 import PeriodeFilterSelector from "./PeriodeFilterSelector";
 import { NAMA_BULAN, SHORT_MONTH_NAMES } from "./constants";
 import RekapList, { type RekapItem, type MonthStat } from "./RekapList";
@@ -305,108 +310,74 @@ export default async function RekapPerjadinPage({
   const totalPegawaiOverLimit = rekapList.filter((r) => r.isOverLimit).length;
 
   return (
-    <div className="p-4 sm:p-8 space-y-6 pb-24 lg:pb-0">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 mb-3">
-            <Link
-              href="/dashboard"
-              className="hover:text-slate-900 transition-colors flex items-center gap-1"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-              Dashboard
-            </Link>
-            <span>/</span>
-            <span className="font-medium text-slate-900">Rekap Perjalanan Dinas</span>
-          </div>
-          <h2 className="text-xl font-extrabold sm:text-2xl sm:font-bold tracking-tight text-slate-900">
-            Rekap Perjalanan Dinas Pegawai
-          </h2>
-          <p className="text-xs font-medium sm:text-sm sm:font-normal text-slate-500 mt-1">
-            Rangkuman frekuensi &amp; akumulasi hari perjalanan dinas per bulan dengan batasan maksimal 15 hari/bulan.
-          </p>
-        </div>
-
-        {/* Filter Toolbar (Compact Single Component) */}
-        <div className="shrink-0">
+    <PageShell>
+      <PageHeader
+        title="Rekap Perjalanan Dinas"
+        description="Rangkuman frekuensi & akumulasi hari perjalanan dinas per bulan (maks. 15 hari/bulan)."
+        backHref="/dashboard/spj"
+        backLabel="Kembali ke Daftar SPJ"
+        actions={
           <PeriodeFilterSelector
             tahunList={tahunRows.map((t) => t.tahun)}
             selectedTahun={selectedTahun}
             selectedBulan={selectedBulan ? String(selectedBulan) : "all"}
           />
-        </div>
-      </div>
+        }
+      />
 
       {/* Over Limit Alert Banner jika ada pegawai > 15 hari */}
       {totalPegawaiOverLimit > 0 && (
-        <div className="flex items-center gap-3 p-3.5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs sm:text-sm font-medium">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
-          <div className="flex-1">
-            <span>
-              Perhatian: Ditemukan <strong>{totalPegawaiOverLimit} pegawai</strong> yang melakukan perjalanan dinas lebih dari <strong>15 hari</strong> dalam satu bulan.
-            </span>
-          </div>
+        <div className="flex items-center gap-2.5 px-3.5 py-2.5 bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 rounded-xl text-xs font-medium">
+          <AlertTriangle className="size-4 shrink-0" />
+          <span>
+            Ditemukan <strong>{totalPegawaiOverLimit} pegawai</strong> dengan perjalanan dinas lebih dari{" "}
+            <strong>15 hari</strong> dalam satu bulan.
+          </span>
         </div>
       )}
 
-      {/* Stat summary */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Card className="border-slate-200/60 py-4 shadow-none">
-          <CardContent className="px-4 pb-0">
-            <p className="text-xs text-slate-500 font-medium">Total SPJ Perjadin</p>
-            <p className="text-2xl font-black text-slate-900 mt-1">{totalSpjPerjadin}</p>
-            <p className="text-[10px] text-slate-400 mt-0.5">TA {selectedTahun || "-"}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200/60 py-4 shadow-none">
-          <CardContent className="px-4 pb-0">
-            <p className="text-xs text-slate-500 font-medium">Pegawai Internal</p>
-            <p className="text-2xl font-black text-slate-900 mt-1">{allInternalPegawai.length}</p>
-            <p className="text-[10px] text-slate-400 mt-0.5">personil terdaftar</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200/60 py-4 shadow-none">
-          <CardContent className="px-4 pb-0">
-            <p className="text-xs text-slate-500 font-medium">Over Limit (&gt;15 Hari)</p>
-            <p className={`text-2xl font-black mt-1 ${totalPegawaiOverLimit > 0 ? "text-rose-600" : "text-emerald-600"}`}>
-              {totalPegawaiOverLimit}
-            </p>
-            <p className="text-[10px] text-slate-400 mt-0.5">{selectedBulan ? bulanLabel : "sepanjang tahun"}</p>
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200/60 py-4 shadow-none col-span-2 sm:col-span-1">
-          <CardContent className="px-4 pb-0">
-            <p className="text-xs text-slate-500 font-medium">Total Pengeluaran</p>
-            <p className="text-base sm:text-lg font-black text-slate-900 mt-1 leading-tight">
-              {formatRupiah(totalPengeluaranAktif)}
-            </p>
-            <p className="text-[10px] text-slate-400 mt-0.5">{selectedBulan ? bulanLabel : `TA ${selectedTahun || "-"}`}</p>
-          </CardContent>
-        </Card>
-      </div>
+      {/* Uniform Summary Grid */}
+      <SummaryGrid columns={4}>
+        <SummaryCard
+          title="Total SPJ Perjadin"
+          value={totalSpjPerjadin.toString()}
+          subtitle={`TA ${selectedTahun || "-"}`}
+          icon={<ClipboardList />}
+          tone="primary"
+        />
+        <SummaryCard
+          title="Pegawai Internal"
+          value={allInternalPegawai.length.toString()}
+          subtitle="personil terdaftar"
+          icon={<Users />}
+          tone="slate"
+        />
+        <SummaryCard
+          title="Over Limit (>15 Hari)"
+          value={totalPegawaiOverLimit.toString()}
+          subtitle={selectedBulan ? bulanLabel : "sepanjang tahun"}
+          icon={<AlertTriangle />}
+          tone={totalPegawaiOverLimit > 0 ? "rose" : "emerald"}
+        />
+        <SummaryCard
+          title="Total Pengeluaran"
+          value={formatRupiah(totalPengeluaranAktif)}
+          subtitle={selectedBulan ? bulanLabel : `TA ${selectedTahun || "-"}`}
+          icon={<Wallet />}
+          tone="emerald"
+        />
+      </SummaryGrid>
 
       {/* Tabel Rekap */}
-      <Card className="border-slate-200/60 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.04)] overflow-hidden py-0 gap-0">
-        <CardHeader className="py-3.5 bg-slate-50 border-b border-slate-100">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold flex items-center gap-2">
-                <Users className="w-4 h-4 text-indigo-500" />
-                Distribusi &amp; Frekuensi Perjalanan Pegawai
-              </CardTitle>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
-          <RekapList items={rekapList} isMonthFiltered={Boolean(selectedBulan)} selectedBulanNumber={selectedBulan} />
-        </CardContent>
-      </Card>
+      <SectionCard noPadding>
+        <RekapList
+          items={rekapList}
+          isMonthFiltered={Boolean(selectedBulan)}
+          selectedBulanNumber={selectedBulan}
+        />
+      </SectionCard>
 
       <MobileBottomNav />
-    </div>
+    </PageShell>
   );
 }

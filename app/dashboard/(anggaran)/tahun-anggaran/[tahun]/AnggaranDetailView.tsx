@@ -1,9 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  PageHeader,
+  SummaryGrid,
+  SummaryCard,
+  SectionCard,
+  DropdownButton,
+  EmptyState,
+  BaseModal,
+} from "@/components/shared";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -54,7 +63,7 @@ import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 import * as XLSX from "xlsx";
 import { PDFDownloadLink } from "@react-pdf/renderer";
 import { ReportPDF } from "@/components/ReportPDF";
-import { useEffect } from "react";
+import { Wallet, TrendingDown, FolderKanban } from "lucide-react";
 
 // Tipe data berdasarkan Prisma include
 type KodeRekening = {
@@ -78,8 +87,31 @@ const deleteLabel: Record<"kegiatan" | "sub" | "rekening", string> = {
 };
 
 export default function AnggaranDetailView({ tahunData, session, allTimKerja = [] }: { tahunData: TahunAnggaran, session?: any, allTimKerja?: any[] }) {
+  const router = useRouter();
   const [data] = useState<TahunAnggaran>(tahunData);
   const [loading, setLoading] = useState(false);
+
+  const summary = useMemo(() => {
+    let totalPagu = BigInt(0);
+    let totalSisa = BigInt(0);
+    let totalSub = 0;
+    data.kegiatan.forEach((k) => {
+      totalSub += k.subKegiatan.length;
+      k.subKegiatan.forEach((s) => {
+        s.rekening.forEach((r) => {
+          totalPagu += BigInt(r.saldoAwal);
+          totalSisa += BigInt(r.sisaSaldo);
+        });
+      });
+    });
+    return {
+      totalKegiatan: data.kegiatan.length,
+      totalSub,
+      totalPagu,
+      totalTerpakai: totalPagu - totalSisa,
+      totalSisa,
+    };
+  }, [data]);
   
   const isSuperAdmin = session?.user?.role === "SUPER_ADMIN";
   const userTeamId = session?.user?.teamId;
@@ -468,433 +500,566 @@ export default function AnggaranDetailView({ tahunData, session, allTimKerja = [
         </DialogContent>
       </Dialog>
 
-      {/* Create Kegiatan */}
-      <Dialog open={isKegiatanOpen} onOpenChange={setIsKegiatanOpen}>
-        <DialogContent>
-          <form onSubmit={handleCreateKegiatan} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>Buat Kegiatan Baru</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label>Kode Kegiatan</Label>
-              <Input name="kode" required placeholder="Misal: 4.01.4..." />
-            </div>
-            <div className="space-y-2">
-              <Label>Judul Kegiatan</Label>
-              <Input name="judul" required placeholder="Koordinasi dan Konsultasi..." />
-            </div>
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null} Simpan
+      {/* Create Kegiatan (BaseModal) */}
+      <BaseModal
+        open={isKegiatanOpen}
+        onOpenChange={setIsKegiatanOpen}
+        title="Buat Kegiatan Baru"
+        description={`Tambahkan kegiatan baru untuk TA ${data.tahun}.`}
+        size="sm"
+      >
+        <form onSubmit={handleCreateKegiatan} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Kode Kegiatan</Label>
+            <Input name="kode" required placeholder="Misal: 4.01.4..." />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Judul Kegiatan</Label>
+            <Input name="judul" required placeholder="Koordinasi dan Konsultasi..." />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsKegiatanOpen(false)}
+              disabled={loading}
+            >
+              Batal
             </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+            <Button type="submit" size="sm" disabled={loading}>
+              {loading && <Loader2 className="size-3.5 animate-spin" />}
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </BaseModal>
 
-      {/* Create Sub-Kegiatan */}
-      <Dialog open={isSubOpen} onOpenChange={setIsSubOpen}>
-        <DialogContent>
-          <form onSubmit={handleCreateSubKegiatan} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>Buat Sub-Kegiatan</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label>Kode Sub-Kegiatan</Label>
-              <Input name="kode" required placeholder="Misal: 4.01.4...001" />
-            </div>
-            <div className="space-y-2">
-              <Label>Judul Sub-Kegiatan</Label>
-              <Input name="judul" required placeholder="Perjalanan Dinas..." />
-            </div>
-            
-            {isSuperAdmin && (
-              <div className="space-y-2">
-                <Label>Pilih Tim yang Berhak Akses</Label>
-                <div className="max-h-32 overflow-y-auto border rounded-md p-2 space-y-2">
-                  {allTimKerja?.map(t => (
-                    <label key={t.id} className="flex items-center gap-2 cursor-pointer text-sm">
-                      <input 
-                        type="checkbox" 
-                        value={t.id}
-                        checked={selectedUsersForSub.includes(t.id)}
-                        onChange={(e) => {
-                          if (e.target.checked) setSelectedUsersForSub([...selectedUsersForSub, t.id]);
-                          else setSelectedUsersForSub(selectedUsersForSub.filter(id => id !== t.id));
-                        }}
-                      />
-                      <span>{t.name}</span>
-                    </label>
-                  ))}
-                </div>
+      {/* Create Sub-Kegiatan (BaseModal) */}
+      <BaseModal
+        open={isSubOpen}
+        onOpenChange={setIsSubOpen}
+        title="Buat Sub-Kegiatan"
+        description="Tambahkan sub-kegiatan di bawah kegiatan terpilih."
+        size="sm"
+      >
+        <form onSubmit={handleCreateSubKegiatan} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Kode Sub-Kegiatan</Label>
+            <Input name="kode" required placeholder="Misal: 4.01.4...001" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Judul Sub-Kegiatan</Label>
+            <Input name="judul" required placeholder="Perjalanan Dinas..." />
+          </div>
+
+          {isSuperAdmin && (
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Tim yang Berhak Akses</Label>
+              <div className="max-h-32 overflow-y-auto border border-input rounded-lg p-2.5 space-y-2 bg-muted/20">
+                {allTimKerja?.map((t) => (
+                  <label key={t.id} className="flex items-center gap-2 cursor-pointer text-xs">
+                    <input
+                      type="checkbox"
+                      value={t.id}
+                      checked={selectedUsersForSub.includes(t.id)}
+                      onChange={(e) => {
+                        if (e.target.checked) setSelectedUsersForSub([...selectedUsersForSub, t.id]);
+                        else setSelectedUsersForSub(selectedUsersForSub.filter((id) => id !== t.id));
+                      }}
+                    />
+                    <span>{t.name}</span>
+                  </label>
+                ))}
               </div>
-            )}
-            
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null} Simpan
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+            </div>
+          )}
 
-      {/* Create Kode Rekening */}
-      <Dialog open={isRekeningOpen} onOpenChange={setIsRekeningOpen}>
-        <DialogContent>
-          <form onSubmit={handleCreateKodeRekening} className="space-y-4">
-            <DialogHeader>
-              <DialogTitle>Buat Kode Rekening</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-2">
-              <Label>Kode Rekening</Label>
-              <Input name="kode" required placeholder="Misal: 5.1.02..." />
+          <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsSubOpen(false)}
+              disabled={loading}
+            >
+              Batal
+            </Button>
+            <Button type="submit" size="sm" disabled={loading}>
+              {loading && <Loader2 className="size-3.5 animate-spin" />}
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </BaseModal>
+
+      {/* Create Kode Rekening (BaseModal) */}
+      <BaseModal
+        open={isRekeningOpen}
+        onOpenChange={setIsRekeningOpen}
+        title="Buat Kode Rekening"
+        description="Tambahkan mata anggaran dan pagu awal."
+        size="sm"
+      >
+        <form onSubmit={handleCreateKodeRekening} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Kode Rekening</Label>
+            <Input name="kode" required placeholder="Misal: 5.1.02..." />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="judul-sub" className="text-xs font-medium">Judul Rekening</Label>
+            <Input id="judul-sub" name="judul" required placeholder="Contoh: Belanja Perjalanan Dinas" />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs font-medium">Saldo Awal (Pagu)</Label>
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">Rp</span>
+              <Input
+                name="saldoAwal"
+                required
+                className="pl-9 tabular-nums"
+                placeholder="50.000.000"
+                onChange={(e) => {
+                  const val = parseCurrency(e.target.value);
+                  e.target.value = formatCurrency(Number(val)).replace("Rp", "").trim();
+                }}
+              />
             </div>
-            <div className="grid gap-2">
-              <Label htmlFor="judul-sub">Judul Sub-Kegiatan</Label>
-              <Input id="judul-sub" name="judul" required placeholder="Contoh: Penyediaan Jasa Surat Menyurat" />
+          </div>
+          <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsRekeningOpen(false)}
+              disabled={loading}
+            >
+              Batal
+            </Button>
+            <Button type="submit" size="sm" disabled={loading}>
+              {loading && <Loader2 className="size-3.5 animate-spin" />}
+              Simpan
+            </Button>
+          </div>
+        </form>
+      </BaseModal>
+
+      {/* Penyesuaian Anggaran (BaseModal) */}
+      <BaseModal
+        open={!!adjustTargetRek}
+        onOpenChange={(open) => !open && setAdjustTargetRek(null)}
+        title="Penyesuaian Anggaran"
+        description="Tambah, kurangi, atau tetapkan pagu baru rekening."
+        size="sm"
+      >
+        {adjustTargetRek && (
+          <form onSubmit={handleAdjustSubmit} className="space-y-4">
+            {/* Info Rekening */}
+            <div className="bg-muted/40 border border-border/60 rounded-lg p-3 space-y-1 text-xs">
+              <div className="font-mono text-muted-foreground font-semibold">{adjustTargetRek.kodeRekening}</div>
+              <div className="font-medium text-foreground">{adjustTargetRek.judulRekening}</div>
+              <div className="flex justify-between gap-2 pt-1.5 border-t border-border/50 mt-1.5 text-muted-foreground">
+                <span>
+                  Pagu:{" "}
+                  <strong className="text-foreground tabular-nums">
+                    Rp {Number(adjustTargetRek.saldoAwal).toLocaleString("id-ID")}
+                  </strong>
+                </span>
+                <span>
+                  Sisa:{" "}
+                  <strong className="text-primary tabular-nums">
+                    Rp {Number(adjustTargetRek.sisaSaldo).toLocaleString("id-ID")}
+                  </strong>
+                </span>
+              </div>
             </div>
-            <div className="space-y-2">
-              <Label>Saldo Awal (Pagu Anggaran)</Label>
+
+            {/* Mode Penyesuaian */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-foreground">Jenis Perubahan</Label>
+              <div className="grid grid-cols-3 gap-1.5 p-1 bg-muted/60 rounded-lg">
+                {(
+                  [
+                    { id: "TAMBAH", label: "Tambah (+)" },
+                    { id: "KURANG", label: "Kurang (-)" },
+                    { id: "SET", label: "Pagu Baru" },
+                  ] as const
+                ).map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className={`h-8 text-xs font-semibold rounded-md transition-colors ${
+                      adjustMode === m.id
+                        ? "bg-card text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
+                    }`}
+                    onClick={() => setAdjustMode(m.id)}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Input Nominal */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-foreground">
+                {adjustMode === "TAMBAH" && "Nominal Tambahan (Rp)"}
+                {adjustMode === "KURANG" && "Nominal Pengurangan (Rp)"}
+                {adjustMode === "SET" && "Nominal Pagu Baru (Rp)"}
+              </Label>
               <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-500 text-sm">Rp</span>
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-medium">
+                  Rp
+                </span>
                 <Input
-                  name="saldoAwal"
                   required
-                  className="pl-9 font-mono"
-                  placeholder="50.000.000"
+                  value={adjustAmount}
                   onChange={(e) => {
-                    const val = parseCurrency(e.target.value);
-                    e.target.value = formatCurrency(Number(val)).replace("Rp", "").trim();
+                    const raw = e.target.value.replace(/[^0-9]/g, "");
+                    setAdjustAmount(
+                      raw ? new Intl.NumberFormat("id-ID").format(parseInt(raw, 10)) : ""
+                    );
                   }}
+                  placeholder={
+                    adjustMode === "SET"
+                      ? Number(adjustTargetRek.saldoAwal).toLocaleString("id-ID")
+                      : "10.000.000"
+                  }
+                  className="pl-9 font-semibold tabular-nums"
                 />
               </div>
             </div>
-            <Button type="submit" disabled={loading} className="w-full">
-              {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : null} Simpan
-            </Button>
-          </form>
-        </DialogContent>
-      </Dialog>
 
-      {/* Penyesuaian Anggaran (Tambah / Kurang / Set Pagu Baru) */}
-      <Dialog open={!!adjustTargetRek} onOpenChange={(open) => !open && setAdjustTargetRek(null)}>
-        <DialogContent className="sm:max-w-md">
-          {adjustTargetRek && (
-            <form onSubmit={handleAdjustSubmit} className="space-y-4">
-              <DialogHeader>
-                <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-                  <SlidersHorizontal className="w-5 h-5 text-indigo-600" />
-                  Penyesuaian Anggaran
-                </DialogTitle>
-              </DialogHeader>
+            {/* Preview Kalkulasi */}
+            {adjustAmount &&
+              (() => {
+                const val = BigInt(parseCurrency(adjustAmount) || 0);
+                let calculatedPagu = adjustTargetRek.saldoAwal;
+                if (adjustMode === "TAMBAH") calculatedPagu += val;
+                else if (adjustMode === "KURANG") calculatedPagu -= val;
+                else calculatedPagu = val;
 
-              {/* Info Rekening */}
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 space-y-1 text-xs">
-                <div className="font-mono text-slate-500 font-semibold">{adjustTargetRek.kodeRekening}</div>
-                <div className="font-medium text-slate-800">{adjustTargetRek.judulRekening}</div>
-                <div className="flex justify-between pt-1.5 border-t border-slate-200 mt-1.5 text-slate-600">
-                  <span>Pagu Saat Ini: <strong className="text-slate-900">Rp {Number(adjustTargetRek.saldoAwal).toLocaleString("id-ID")}</strong></span>
-                  <span>Sisa Saldo: <strong className="text-indigo-700">Rp {Number(adjustTargetRek.sisaSaldo).toLocaleString("id-ID")}</strong></span>
-                </div>
-              </div>
+                const selisih = calculatedPagu - adjustTargetRek.saldoAwal;
+                const calculatedSisa = adjustTargetRek.sisaSaldo + selisih;
+                const isSisaMinus = calculatedSisa < BigInt(0);
 
-              {/* Mode Penyesuaian */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">Jenis Perubahan</Label>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-lg">
-                  <button
-                    type="button"
-                    className={`h-8 text-xs font-semibold rounded-md transition-all ${
-                      adjustMode === "TAMBAH"
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
+                return (
+                  <div
+                    className={`p-2.5 rounded-lg border text-xs space-y-1 ${
+                      isSisaMinus
+                        ? "bg-destructive/10 border-destructive/20 text-destructive"
+                        : "bg-primary/8 border-primary/15 text-foreground"
                     }`}
-                    onClick={() => setAdjustMode("TAMBAH")}
                   >
-                    Tambah (+)
-                  </button>
-                  <button
-                    type="button"
-                    className={`h-8 text-xs font-semibold rounded-md transition-all ${
-                      adjustMode === "KURANG"
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                    onClick={() => setAdjustMode("KURANG")}
-                  >
-                    Kurang (-)
-                  </button>
-                  <button
-                    type="button"
-                    className={`h-8 text-xs font-semibold rounded-md transition-all ${
-                      adjustMode === "SET"
-                        ? "bg-white text-slate-900 shadow-sm"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                    onClick={() => setAdjustMode("SET")}
-                  >
-                    Pagu Baru
-                  </button>
-                </div>
-              </div>
-
-              {/* Input Nominal */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  {adjustMode === "TAMBAH" && "Nominal Tambahan (Rp)"}
-                  {adjustMode === "KURANG" && "Nominal Pengurangan (Rp)"}
-                  {adjustMode === "SET" && "Nominal Pagu Baru (Rp)"}
-                </Label>
-                <div className="relative">
-                  <span className="absolute left-3 top-2.5 text-slate-500 text-sm">Rp</span>
-                  <Input
-                    required
-                    value={adjustAmount}
-                    onChange={(e) => {
-                      const raw = e.target.value.replace(/[^0-9]/g, "");
-                      setAdjustAmount(raw ? new Intl.NumberFormat("id-ID").format(parseInt(raw, 10)) : "");
-                    }}
-                    placeholder={adjustMode === "SET" ? Number(adjustTargetRek.saldoAwal).toLocaleString("id-ID") : "10.000.000"}
-                    className="pl-9 font-mono font-semibold text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Preview Kalkulasi */}
-              {adjustAmount && (
-                (() => {
-                  const val = BigInt(parseCurrency(adjustAmount) || 0);
-                  let calculatedPagu = adjustTargetRek.saldoAwal;
-                  if (adjustMode === "TAMBAH") calculatedPagu += val;
-                  else if (adjustMode === "KURANG") calculatedPagu -= val;
-                  else calculatedPagu = val;
-
-                  const selisih = calculatedPagu - adjustTargetRek.saldoAwal;
-                  const calculatedSisa = adjustTargetRek.sisaSaldo + selisih;
-                  const isSisaMinus = calculatedSisa < BigInt(0);
-
-                  return (
-                    <div className={`p-2.5 rounded-lg border text-xs space-y-1 ${isSisaMinus ? "bg-red-50 border-red-200 text-red-800" : "bg-indigo-50/70 border-indigo-100 text-indigo-900"}`}>
-                      <div className="flex justify-between">
-                        <span>Pagu Baru Menjadi:</span>
-                        <strong>Rp {Number(calculatedPagu).toLocaleString("id-ID")}</strong>
-                      </div>
-                      <div className="flex justify-between">
-                        <span>Estimasi Sisa Saldo:</span>
-                        <strong className={isSisaMinus ? "text-red-600 font-bold" : "text-indigo-700"}>
-                          Rp {Number(calculatedSisa).toLocaleString("id-ID")}
-                        </strong>
-                      </div>
-                      {isSisaMinus && (
-                        <p className="text-[11px] text-red-600 font-medium pt-1">
-                          ⚠️ Peringatan: Sisa saldo menjadi minus karena anggaran sudah terpakai oleh SPJ.
-                        </p>
-                      )}
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Pagu Baru:</span>
+                      <strong className="tabular-nums">
+                        Rp {Number(calculatedPagu).toLocaleString("id-ID")}
+                      </strong>
                     </div>
-                  );
-                })()
-              )}
-
-              {/* Keterangan / Alasan Perubahan */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-semibold text-slate-700">
-                  Alasan / Keterangan Perubahan <span className="text-red-500">*</span>
-                </Label>
-                <Input
-                  required
-                  value={adjustKeterangan}
-                  onChange={(e) => setAdjustKeterangan(e.target.value)}
-                  placeholder="Contoh: APBD-P TA 2026 / Pergeseran Kas Triwulan III..."
-                  className="text-xs sm:text-sm"
-                />
-                <p className="text-[10px] text-slate-400">
-                  Keterangan ini akan disimpan ke riwayat jejak rekam anggaran.
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setAdjustTargetRek(null)} disabled={isAdjusting}>
-                  Batal
-                </Button>
-                <Button type="submit" size="sm" className="bg-indigo-600 hover:bg-indigo-700 text-white" disabled={isAdjusting || !adjustAmount}>
-                  {isAdjusting ? <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
-                  Simpan Perubahan
-                </Button>
-              </div>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      {/* Riwayat Perubahan Anggaran Dialog */}
-      <Dialog open={!!historyTargetRek} onOpenChange={(open) => !open && setHistoryTargetRek(null)}>
-        <DialogContent className="sm:max-w-2xl max-h-[85vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base sm:text-lg">
-              <History className="w-5 h-5 text-indigo-600" />
-              Riwayat Perubahan Anggaran
-            </DialogTitle>
-          </DialogHeader>
-
-          {historyTargetRek && (
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs space-y-1">
-              <div className="font-mono text-slate-500 font-semibold">{historyTargetRek.kodeRekening}</div>
-              <div className="font-medium text-slate-800">{historyTargetRek.judulRekening}</div>
-              <div className="flex gap-4 pt-1 text-slate-600">
-                <span>Pagu Saat Ini: <strong className="text-slate-900">Rp {Number(historyTargetRek.saldoAwal).toLocaleString("id-ID")}</strong></span>
-                <span>Sisa Saldo: <strong className="text-indigo-700">Rp {Number(historyTargetRek.sisaSaldo).toLocaleString("id-ID")}</strong></span>
-              </div>
-            </div>
-          )}
-
-          <div className="flex-1 overflow-y-auto py-2">
-            {historyLoading ? (
-              <div className="flex flex-col items-center justify-center py-12 text-slate-400">
-                <Loader2 className="w-6 h-6 animate-spin mb-2 text-indigo-600" />
-                <p className="text-xs">Memuat riwayat perubahan...</p>
-              </div>
-            ) : historyList.length === 0 ? (
-              <div className="text-center py-12 text-slate-400">
-                <History className="w-8 h-8 mx-auto mb-2 opacity-30" />
-                <p className="text-sm font-medium">Belum ada catatan perubahan anggaran.</p>
-                <p className="text-xs text-slate-400 mt-1">Setiap penyesuaian pagu akan otomatis tercatat di sini.</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {historyList.map((log) => {
-                  const selisihBig = BigInt(log.selisih || "0");
-                  const isPositif = selisihBig > BigInt(0);
-                  return (
-                    <div
-                      key={log.id}
-                      className="p-3 bg-white border border-slate-200 rounded-lg shadow-2xs space-y-2 text-xs"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="font-medium text-slate-800">
-                            {new Date(log.createdAt).toLocaleDateString("id-ID", {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </span>
-                          <span className="text-slate-400 text-[11px] ml-2">oleh {log.createdByNama || "Pengguna"}</span>
-                        </div>
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            isPositif
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-rose-50 text-rose-700 border border-rose-200"
-                          }`}
-                        >
-                          {isPositif ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-                          {isPositif ? "+" : ""}
-                          Rp {Number(log.selisih).toLocaleString("id-ID")}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2 text-slate-600 text-[11px] bg-slate-50 p-2 rounded">
-                        <span>Pagu Semula: <strong>Rp {Number(log.saldoSebelum).toLocaleString("id-ID")}</strong></span>
-                        <span>→</span>
-                        <span>Pagu Menjadi: <strong className="text-slate-900">Rp {Number(log.saldoSesudah).toLocaleString("id-ID")}</strong></span>
-                      </div>
-
-                      {log.keterangan && (
-                        <p className="text-slate-700 font-medium text-[11px] bg-indigo-50/50 border border-indigo-100/60 p-2 rounded">
-                          <span className="text-slate-400 font-normal">Keterangan: </span>
-                          {log.keterangan}
-                        </p>
-                      )}
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Estimasi Sisa:</span>
+                      <strong
+                        className={`tabular-nums ${
+                          isSisaMinus ? "text-destructive" : "text-primary"
+                        }`}
+                      >
+                        Rp {Number(calculatedSisa).toLocaleString("id-ID")}
+                      </strong>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Main Content ─────────────────────────────────────── */}
-      <div className="space-y-6 pb-16 lg:pb-0">
-
-        {/* Header — mirip AnggaranList */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-          <div>
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 mb-3">
-              <Link
-                href="/dashboard/tahun-anggaran"
-                className="hover:text-slate-900 transition-colors flex items-center gap-1"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Tahun Anggaran
-              </Link>
-              <span>/</span>
-              <span className="font-medium text-slate-900">{data.tahun}</span>
-            </div>
-            <h1 className="text-xl font-extrabold sm:text-2xl sm:font-bold tracking-tight text-slate-900">Rincian Anggaran Tahun {data.tahun}</h1>
-            <p className="text-xs font-medium sm:text-sm sm:font-normal text-slate-500 mt-1">Kelola Kegiatan, Sub-Kegiatan, dan Kode Rekening.</p>
-          </div>
-
-          {/* Desktop action buttons */}
-          <div className="hidden lg:flex gap-2">
-            {!isEditMode && (
-              <>
-                <Link
-                  href={`/dashboard/tahun-anggaran/${data.tahun}/audit`}
-                  className={buttonVariants({ variant: "outline", className: "bg-white !border !border-slate-200" })}
-                >
-                  <ClipboardList className="w-4 h-4 mr-2 text-indigo-600" /> Audit Penggunaan
-                </Link>
-                <Button variant="outline" onClick={exportToExcel} className="bg-white">
-                  <FileDown className="w-4 h-4 mr-2" /> Excel
-                </Button>
-                {mounted && (
-                  <PDFDownloadLink
-                    document={<ReportPDF data={data} />}
-                    fileName={`Laporan_Anggaran_${data.tahun}.pdf`}
-                    className={buttonVariants({ variant: "outline", className: "bg-white !border !border-slate-200" })}
-                  >
-                    {({ loading }) => (
-                      <>
-                        {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <FileText className="w-4 h-4 mr-2" />}
-                        PDF
-                      </>
+                    {isSisaMinus && (
+                      <p className="text-[11px] font-medium pt-1">
+                        Sisa saldo menjadi minus karena anggaran sudah terpakai oleh SPJ.
+                      </p>
                     )}
-                  </PDFDownloadLink>
-                )}
-              </>
-            )}
-            {isEditMode && (
-              <Button variant="ghost" onClick={toggleEditMode} disabled={isSaving}>
+                  </div>
+                );
+              })()}
+
+            {/* Keterangan / Alasan Perubahan */}
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium text-foreground">
+                Alasan / Keterangan <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                required
+                value={adjustKeterangan}
+                onChange={(e) => setAdjustKeterangan(e.target.value)}
+                placeholder="Contoh: APBD-P TA 2026 / Pergeseran Kas..."
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Akan disimpan ke riwayat jejak rekam anggaran.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2 border-t border-border/60">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setAdjustTargetRek(null)}
+                disabled={isAdjusting}
+              >
                 Batal
               </Button>
-            )}
-            {isEditMode ? (
-              <Button onClick={saveBulkEdit} disabled={isSaving}>
-                {isSaving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                Simpan Perubahan
+              <Button type="submit" size="sm" disabled={isAdjusting || !adjustAmount}>
+                {isAdjusting ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <Save className="size-3.5" />
+                )}
+                Simpan
               </Button>
-            ) : (
-              <Button variant="outline" onClick={toggleEditMode} className="bg-white hover:bg-slate-50">
-                <Edit className="w-4 h-4 mr-2" /> Edit Mode
-              </Button>
-            )}
-            {isSuperAdmin && !isEditMode && (
-              <Button onClick={() => setIsKegiatanOpen(true)}>
-                <Plus className="w-4 h-4 mr-2" /> Kegiatan Baru
-              </Button>
-            )}
-          </div>
+            </div>
+          </form>
+        )}
+      </BaseModal>
+
+      {/* Riwayat Perubahan Anggaran (BaseModal) */}
+      <BaseModal
+        open={!!historyTargetRek}
+        onOpenChange={(open) => !open && setHistoryTargetRek(null)}
+        title="Riwayat Perubahan Anggaran"
+        description="Jejak rekam penyesuaian pagu pada rekening terpilih."
+        size="lg"
+      >
+        <div className="space-y-3">
+          {historyTargetRek && (
+            <div className="bg-muted/40 border border-border/60 rounded-lg p-3 text-xs space-y-1">
+              <div className="font-mono text-muted-foreground font-semibold">
+                {historyTargetRek.kodeRekening}
+              </div>
+              <div className="font-medium text-foreground">
+                {historyTargetRek.judulRekening}
+              </div>
+              <div className="flex flex-wrap gap-4 pt-1.5 border-t border-border/50 mt-1 text-muted-foreground">
+                <span>
+                  Pagu Saat Ini:{" "}
+                  <strong className="text-foreground tabular-nums">
+                    Rp {Number(historyTargetRek.saldoAwal).toLocaleString("id-ID")}
+                  </strong>
+                </span>
+                <span>
+                  Sisa Saldo:{" "}
+                  <strong className="text-primary tabular-nums">
+                    Rp {Number(historyTargetRek.sisaSaldo).toLocaleString("id-ID")}
+                  </strong>
+                </span>
+              </div>
+            </div>
+          )}
+
+          {historyLoading ? (
+            <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
+              <Loader2 className="size-5 animate-spin mb-2 text-primary" />
+              <p className="text-xs">Memuat riwayat perubahan...</p>
+            </div>
+          ) : historyList.length === 0 ? (
+            <EmptyState
+              icon={<History />}
+              title="Belum ada riwayat perubahan"
+              description="Setiap penyesuaian pagu akan otomatis tercatat di sini."
+              className="py-8"
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {historyList.map((log) => {
+                const selisihBig = BigInt(log.selisih || "0");
+                const isPositif = selisihBig > BigInt(0);
+                return (
+                  <div
+                    key={log.id}
+                    className="p-3 bg-card border border-border/60 rounded-lg space-y-2 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-medium text-foreground tabular-nums">
+                          {new Date(log.createdAt).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </span>
+                        <span className="text-muted-foreground text-[11px] ml-2">
+                          oleh {log.createdByNama || "Pengguna"}
+                        </span>
+                      </div>
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold tabular-nums border ${
+                          isPositif
+                            ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/20 dark:text-emerald-400"
+                            : "bg-rose-500/10 text-rose-700 border-rose-500/20 dark:text-rose-400"
+                        }`}
+                      >
+                        {isPositif ? (
+                          <ArrowUpRight className="size-3" />
+                        ) : (
+                          <ArrowDownRight className="size-3" />
+                        )}
+                        {isPositif ? "+" : ""}
+                        Rp {Number(log.selisih).toLocaleString("id-ID")}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-muted-foreground text-[11px] bg-muted/40 px-2.5 py-1.5 rounded-md">
+                      <span>
+                        Pagu Semula:{" "}
+                        <strong className="text-foreground tabular-nums">
+                          Rp {Number(log.saldoSebelum).toLocaleString("id-ID")}
+                        </strong>
+                      </span>
+                      <span>→</span>
+                      <span>
+                        Menjadi:{" "}
+                        <strong className="text-foreground tabular-nums">
+                          Rp {Number(log.saldoSesudah).toLocaleString("id-ID")}
+                        </strong>
+                      </span>
+                    </div>
+
+                    {log.keterangan && (
+                      <p className="text-foreground font-medium text-[11px] bg-primary/5 border border-primary/15 px-2.5 py-1.5 rounded-md">
+                        <span className="text-muted-foreground font-normal">Keterangan: </span>
+                        {log.keterangan}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
+      </BaseModal>
+
+      {/* ── Main Content ─────────────────────────────────────── */}
+      <div className="space-y-4">
+        <PageHeader
+          title={`Anggaran TA ${data.tahun}`}
+          description="Kelola Kegiatan, Sub-Kegiatan, dan Kode Rekening."
+          backHref="/dashboard/tahun-anggaran"
+          backLabel="Kembali ke Tahun Anggaran"
+          actions={
+            <div className="hidden lg:flex items-center gap-2">
+              {!isEditMode ? (
+                <>
+                  <DropdownButton
+                    label="Lainnya"
+                    variant="outline"
+                    size="sm"
+                    items={[
+                      {
+                        label: "Audit Penggunaan",
+                        icon: <ClipboardList />,
+                        onClick: () =>
+                          router.push(`/dashboard/tahun-anggaran/${data.tahun}/audit`),
+                      },
+                      {
+                        label: "Export Excel",
+                        icon: <FileDown />,
+                        onClick: exportToExcel,
+                      },
+                      {
+                        label: "Edit Mode",
+                        icon: <Edit />,
+                        onClick: toggleEditMode,
+                        separatorBefore: true,
+                      },
+                    ]}
+                  />
+                  {mounted && (
+                    <PDFDownloadLink
+                      document={<ReportPDF data={data} />}
+                      fileName={`Laporan_Anggaran_${data.tahun}.pdf`}
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
+                    >
+                      {({ loading: pdfLoading }) => (
+                        <>
+                          {pdfLoading ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <FileText className="size-3.5" />
+                          )}
+                          PDF
+                        </>
+                      )}
+                    </PDFDownloadLink>
+                  )}
+                  {isSuperAdmin && (
+                    <Button size="sm" onClick={() => setIsKegiatanOpen(true)}>
+                      <Plus className="size-3.5" />
+                      Kegiatan
+                    </Button>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={toggleEditMode}
+                    disabled={isSaving}
+                  >
+                    Batal
+                  </Button>
+                  <Button size="sm" onClick={saveBulkEdit} disabled={isSaving}>
+                    {isSaving ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Save className="size-3.5" />
+                    )}
+                    Simpan
+                  </Button>
+                </>
+              )}
+            </div>
+          }
+        />
+
+        {/* Uniform Summary Grid (horizontal scroll on mobile) */}
+        <SummaryGrid columns={4}>
+          <SummaryCard
+            title="Kegiatan"
+            value={summary.totalKegiatan.toString()}
+            subtitle={`${summary.totalSub} sub-kegiatan`}
+            icon={<FolderKanban />}
+            tone="primary"
+          />
+          <SummaryCard
+            title="Total Pagu"
+            value={formatCurrency(Number(summary.totalPagu))}
+            subtitle={`TA ${data.tahun}`}
+            icon={<FileText />}
+            tone="slate"
+          />
+          <SummaryCard
+            title="Realisasi"
+            value={formatCurrency(Number(summary.totalTerpakai))}
+            subtitle={`TA ${data.tahun}`}
+            icon={<TrendingDown />}
+            tone="rose"
+          />
+          <SummaryCard
+            title="Sisa Saldo"
+            value={formatCurrency(Number(summary.totalSisa))}
+            subtitle={`TA ${data.tahun}`}
+            icon={<Wallet />}
+            tone="emerald"
+          />
+        </SummaryGrid>
 
         {/* Rincian List */}
-        <Card className="shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] border-slate-200/60 overflow-hidden">
+        <SectionCard noPadding>
           {data.kegiatan.length === 0 ? (
-            <div className="pt-6 text-center text-slate-500 py-12">
-              Belum ada Kegiatan di tahun ini.
-            </div>
+            <EmptyState
+              icon={<FolderKanban />}
+              title="Belum ada Kegiatan"
+              description="Tambahkan kegiatan baru untuk mulai menyusun rincian anggaran tahun ini."
+            />
           ) : (
-            <div className="flex flex-col divide-y divide-slate-100">
+            <div className="flex flex-col divide-y divide-border/60">
               {data.kegiatan.map((keg) => (
                 <div key={keg.id} className="flex flex-col">
                   {/* Kegiatan header */}
@@ -1193,7 +1358,7 @@ export default function AnggaranDetailView({ tahunData, session, allTimKerja = [
               ))}
             </div>
           )}
-        </Card>
+        </SectionCard>
 
         {/* Mobile Actions */}
         {/* Mobile Actions (3-button standard) */}

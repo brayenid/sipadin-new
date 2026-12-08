@@ -3877,5 +3877,50 @@ export async function getPublicRekapMonitorData(token: string) {
   };
 }
 
+export async function bulkCreateAgendaAbsensi(
+  items: {
+    namaKegiatan: string;
+    tanggal: string;
+    waktu?: string;
+    tempat: string;
+    kategori?: string;
+    allowNonPeserta?: boolean;
+    requirePhoto?: boolean;
+    requireLocation?: boolean;
+  }[]
+) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const validItems = items.filter(
+    (item) => item.namaKegiatan.trim() && item.tanggal.trim() && item.tempat.trim()
+  );
+
+  if (validItems.length === 0) {
+    throw new Error("Minimal 1 baris harus memiliki Nama Kegiatan, Tanggal, dan Tempat.");
+  }
+
+  const createdIds: string[] = [];
+  for (const item of validItems) {
+    const res = await createAgendaAbsensi({
+      namaKegiatan: item.namaKegiatan.trim(),
+      tanggal: item.tanggal.trim(),
+      waktu: item.waktu?.trim() || "09:00",
+      tempat: item.tempat.trim(),
+      kategori: item.kategori?.trim() || "Rapat",
+      allowNonPeserta: item.allowNonPeserta ?? true,
+      requirePhoto: item.requirePhoto ?? false,
+      requireLocation: item.requireLocation ?? false,
+    });
+    if (res?.id) {
+      createdIds.push(res.id);
+    }
+  }
+
+  revalidatePath("/dashboard/presensi");
+  return { count: createdIds.length, createdIds };
+}
+
+
 
 

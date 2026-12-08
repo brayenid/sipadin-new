@@ -48,16 +48,6 @@ export async function updateMetaDokumen(
         const newTotal = BigInt(newTotalPengeluaran);
         const diff = newTotal - spj.totalPengeluaran;
 
-        if (diff > BigInt(0)) {
-          if (spj.kodeRekening.sisaSaldo < diff) {
-            throw new Error(
-              `Saldo Kode Rekening tidak mencukupi. Sisa Saldo: ${formatCurrency(
-                spj.kodeRekening.sisaSaldo
-              )}`
-            );
-          }
-        }
-
         if (diff !== BigInt(0)) {
           await tx.kodeRekening.update({
             where: { id: spj.kodeRekeningId },

@@ -2,12 +2,7 @@
 
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { BaseModal } from "@/components/shared";
 import { Loader2, FileSpreadsheet, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import LaporanRekapKegiatanLengkapPdf, {
@@ -137,64 +132,54 @@ export default function CetakRekapLengkapModal({
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="!max-w-[95vw] w-[95vw] sm:!max-w-[95vw] h-[94vh] flex flex-col p-3 sm:p-5 bg-white">
-        <DialogHeader className="pb-2.5 border-b shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <DialogTitle className="text-base sm:text-lg font-bold text-slate-900">
-              Laporan Lengkap Seluruh Kegiatan
-            </DialogTitle>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Periode: {periodeLabel} • {agendasData.length} Agenda Kegiatan
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {/* Toggle Filter Peserta */}
-            <span className="text-xs font-semibold text-slate-600 hidden sm:inline">
-              Filter Data:
-            </span>
-            <div className="inline-flex rounded-lg p-0.5 bg-slate-100 border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setFilterFilledOnly(false)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
-                  !filterFilledOnly
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Semua Peserta ({totalPesertaAll})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterFilledOnly(true)}
-                className={`px-3 py-1 rounded-md text-xs font-semibold transition cursor-pointer ${
-                  filterFilledOnly
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
-              >
-                Hanya Yang Mengisi ({totalFilledAll})
-              </button>
-            </div>
-          </div>
-        </DialogHeader>
-
-        {/* PDF Viewer Container */}
-        <div className="flex-1 w-full mt-2 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center h-full w-full bg-slate-50 gap-2 text-slate-500 text-xs">
-              <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
-              <span>Memuat seluruh data kegiatan dan presensi...</span>
-            </div>
-          ) : (
-            <PDFViewer width="100%" height="100%" showToolbar={true}>
-              {documentElement}
-            </PDFViewer>
-          )}
+    <BaseModal
+      open={isOpen}
+      onOpenChange={(open) => !open && onClose()}
+      title="Laporan Lengkap Seluruh Kegiatan"
+      description={`Periode: ${periodeLabel} • ${agendasData.length} Agenda Kegiatan`}
+      size="full"
+      disableMobileDrawer
+      bodyClassName="flex flex-col p-3 sm:p-4"
+      headerActions={
+        <div className="inline-flex rounded-lg p-0.5 bg-muted/60 text-xs">
+          <button
+            type="button"
+            onClick={() => setFilterFilledOnly(false)}
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer tabular-nums ${
+              !filterFilledOnly
+                ? "bg-card text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Semua ({totalPesertaAll})
+          </button>
+          <button
+            type="button"
+            onClick={() => setFilterFilledOnly(true)}
+            className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer tabular-nums ${
+              filterFilledOnly
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            Mengisi ({totalFilledAll})
+          </button>
         </div>
-      </DialogContent>
-    </Dialog>
+      }
+    >
+      {/* PDF Viewer Container */}
+      <div className="flex-1 w-full rounded-lg overflow-hidden border border-border/60 bg-muted/30 min-h-[400px]">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center h-full w-full gap-2 text-muted-foreground text-xs">
+            <Loader2 className="size-6 animate-spin text-primary" />
+            <span>Memuat seluruh data kegiatan dan presensi...</span>
+          </div>
+        ) : (
+          <PDFViewer width="100%" height="100%" showToolbar={true}>
+            {documentElement}
+          </PDFViewer>
+        )}
+      </div>
+    </BaseModal>
   );
 }

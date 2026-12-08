@@ -36,6 +36,7 @@ import DaftarTandaTerimaTab from './DaftarTandaTerimaTab'
 import NotulaTab from './NotulaTab'
 import { fmtDateId } from '@/lib/utils'
 import { formatWita } from '@/lib/date-utils'
+import { BaseModal } from '@/components/shared'
 
 export default function SpjDetailTabs({
   spj,
@@ -231,38 +232,36 @@ export default function SpjDetailTabs({
 
   return (
     <div className="space-y-6">
-      {/* Notasi Khusus jika Bukti Dukung Fisik Belum Diunggah (baik PDF R2 maupun URL) */}
+      {/* Notasi Khusus jika Bukti Dukung Fisik Belum Diunggah */}
       {buktiList.length === 0 && !editForm.driveUrl && (
-        <div className="bg-amber-50/80 border border-amber-200/90 rounded-lg p-3.5 sm:p-4 text-amber-900 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-              <AlertTriangle className="w-4.5 h-4.5" />
+        <div className="bg-amber-50/80 border border-amber-200/70 rounded-xl p-3 sm:p-3.5 text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-7 h-7 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-4 h-4" />
             </div>
-            <div>
-              <h4 className="text-xs sm:text-sm font-bold text-amber-950 flex items-center gap-1.5">
-                Bukti Dukung Fisik Belum Diunggah
-              </h4>
-              <p className="text-[11px] sm:text-xs text-amber-800/90 mt-0.5 leading-relaxed">
-                SPJ ini belum memiliki arsip bukti dukung. Pindai / unggah langsung ke PDF (Cloudflare R2) atau tautkan URL eksternal sebagai opsi kedua.
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-amber-950">Bukti dukung belum diunggah</p>
+              <p className="text-[11px] text-amber-800/90 truncate">
+                Pindai/unggah PDF atau tautkan URL eksternal.
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0 self-start sm:self-auto">
+          <div className="flex items-center gap-2 shrink-0">
             <Button
               onClick={() => setOpenScanner(true)}
               size="sm"
-              className="bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold shadow-xs"
+              className="shadow-none text-xs"
             >
-              <Camera className="w-3.5 h-3.5 mr-1.5" />
-              Scan / Unggah PDF
+              <Camera className="w-3.5 h-3.5" />
+              Scan PDF
             </Button>
             <Button
               onClick={handleOpenEditDriveLink}
               size="sm"
               variant="outline"
-              className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100 text-xs font-semibold"
+              className="border-amber-300 bg-white text-amber-900 hover:bg-amber-100 text-xs shadow-none"
             >
-              <FolderPlus className="w-3.5 h-3.5 mr-1.5" />
+              <FolderPlus className="w-3.5 h-3.5" />
               Link URL
             </Button>
           </div>
@@ -271,8 +270,8 @@ export default function SpjDetailTabs({
 
       <Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
         {/* SCROLLABLE TABS */}
-        <div className="border-b overflow-x-auto no-scrollbar mb-6">
-          <TabsList className="bg-transparent border-none w-max h-12 p-0 justify-start gap-6">
+        <div className="border-b border-slate-200/80 overflow-x-auto no-scrollbar mb-4">
+          <TabsList className="bg-transparent border-none w-max h-10 p-0 justify-start gap-5">
             <TabsTrigger value="ringkasan">Ringkasan</TabsTrigger>
             {spj.jenisSpj === 'PERJADIN' && (
               <>
@@ -321,246 +320,101 @@ export default function SpjDetailTabs({
         {/* TAB RINGKASAN */}
         <TabsContent value="ringkasan" className="space-y-6">
 
-          <Card className="p-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)]">
-            <CardHeader className="flex flex-row items-center justify-between pt-3 pb-2 sm:p-5 bg-slate-50/30 border-b">
-              <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Master SPJ</CardTitle>
-              <div className="flex gap-1.5 sm:gap-2">
-                <Dialog open={openDelete} onOpenChange={setOpenDelete}>
-                  <DialogTrigger
-                    render={
+          <Card className="p-0 gap-0 overflow-hidden">
+            <CardHeader className="flex flex-row items-center justify-between py-3 px-4 sm:px-5 bg-slate-50/50 border-b border-slate-100">
+              <CardTitle className="text-sm font-semibold text-slate-900">Master SPJ</CardTitle>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setOpenDelete(true)}
+                  className="shadow-none text-destructive border-destructive/20 hover:bg-destructive/5 hover:text-destructive"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Hapus</span>
+                </Button>
+                <BaseModal
+                  open={openDelete}
+                  onOpenChange={setOpenDelete}
+                  title="Hapus SPJ?"
+                  description="SPJ beserta seluruh dokumen, rincian biaya, dan personel akan dihapus. Saldo anggaran akan dikembalikan ke Pagu Sub-Kegiatan."
+                  size="sm"
+                  footer={
+                    <>
                       <Button
+                        type="button"
                         variant="outline"
-                        size="sm"
-                        className="h-7 px-2 text-[10px] sm:h-9 sm:px-3 sm:text-sm text-destructive border-destructive/30 hover:bg-destructive/5 hover:text-destructive">
-                        <Trash2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1 sm:mr-1.5" /> Hapus
-                      </Button>
-                    }
-                  />
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle className="text-red-600 flex items-center">
-                        <AlertCircle className="w-5 h-5 mr-2" /> Peringatan Kritikal
-                      </DialogTitle>
-                    </DialogHeader>
-                    <div className="py-4">
-                      <p className="text-sm text-slate-600 mb-4">
-                        Apakah Anda yakin ingin menghapus permanen SPJ ini beserta seluruh dokumen, rincian biaya, dan
-                        anggotanya?
-                      </p>
-                      <p className="text-sm text-slate-600 font-medium">
-                        Saldo anggaran yang telah terpakai akan otomatis dikembalikan ke Pagu Sub-Kegiatan.
-                      </p>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" onClick={() => setOpenDelete(false)}>
+                        onClick={() => setOpenDelete(false)}
+                        disabled={loadingDelete}
+                        className="shadow-none"
+                      >
                         Batal
                       </Button>
-                      <Button variant="destructive" onClick={handleDeleteSpj} disabled={loadingDelete}>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        onClick={handleDeleteSpj}
+                        disabled={loadingDelete}
+                        className="shadow-none"
+                      >
                         {loadingDelete ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          <Trash2 className="w-4 h-4 mr-2" />
-                        )}{' '}
-                        Ya, Hapus SPJ
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                        Hapus
                       </Button>
+                    </>
+                  }
+                >
+                  {spj.perihal && (
+                    <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
+                      <span className="font-medium text-slate-900 line-clamp-2">{spj.perihal}</span>
                     </div>
-                  </DialogContent>
-                </Dialog>
+                  )}
+                </BaseModal>
+
                 <SpjDuplicateButton
                   spj={spj}
                   variant="outline"
                   size="sm"
-                  className="h-7 px-2 text-[10px] sm:h-9 sm:px-3 sm:text-sm text-slate-700 hover:text-blue-600 hover:bg-blue-50"
+                  className="shadow-none"
                 >
-                  <Copy className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1 sm:mr-1.5" /> Duplikat
+                  <Copy className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Duplikat</span>
                 </SpjDuplicateButton>
-                <Dialog open={openEdit} onOpenChange={setOpenEdit}>
-                  <DialogTrigger
-                    render={
-                      <Button variant="outline" size="sm" className="h-7 px-2 text-[10px] sm:h-9 sm:px-3 sm:text-sm">
-                        <Pencil className="w-3 h-3 sm:w-3.5 sm:h-3.5 mr-1 sm:mr-1.5" /> Edit Master
-                      </Button>
-                    }
-                  />
-                  <DialogContent className="sm:max-w-150 max-h-[90vh] overflow-y-auto overflow-x-hidden">
-                    <DialogHeader>
-                      <DialogTitle>Edit Data Master SPJ</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4 py-4">
-                      <div className="space-y-2 w-full">
-                      <Label>Sumber Dana (Kode Rekening)</Label>
-                      {/* Grid hack: forcing min-w-0 on the grid item prevents flex children from expanding the layout */}
-                      <div className="grid grid-cols-1">
-                        <div className="min-w-0">
-                          <Combobox 
-                            options={kodeRekeningOptions} 
-                            value={localRekeningId} 
-                            onChange={setLocalRekeningId} 
-                            placeholder="Pilih Kode Rekening..."
-                          />
-                        </div>
-                      </div>
-                      <p className="text-xs text-slate-500 mt-1">Mengubah sumber dana akan memotong sisa pagu anggaran rekening baru, dan mengembalikan pagu rekening lama.</p>
-                    </div>
-                      <div className="space-y-2">
-                        <Label>Tanggal SPJ</Label>
-                        <Input type="date" name="tanggalSpj" value={editForm.tanggalSpj} onChange={handleEditChange} />
-                        <p className="text-xs text-slate-500 mt-1">
-                          Tanggal penetapan/dikeluarkannya dokumen SPJ secara keseluruhan.
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Nomor BKU</Label>
-                        <Input
-                          name="nomorBku"
-                          value={editForm.nomorBku}
-                          onChange={handleEditChange}
-                          placeholder="Contoh: 001/BKU/2026"
-                        />
-                        <p className="text-xs text-slate-500 mt-1">
-                          Nomor Buku Kas Umum (Opsional jika belum diterbitkan).
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Perihal / Judul Kegiatan</Label>
-                        <Input name="perihal" value={editForm.perihal} onChange={handleEditChange} />
-                        <p className="text-xs text-slate-500 mt-1">
-                          Perihal ini akan muncul otomatis sebagai Maksud/Tujuan di seluruh dokumen.
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Tanggal Pelaksanaan (Opsional)</Label>
-                        <Input type="date" name="tanggalPelaksanaan" value={editForm.tanggalPelaksanaan} onChange={handleEditChange} />
-                        <p className="text-xs text-slate-500 mt-1">
-                          Tanggal spesifik kapan kegiatan ini dilakukan. (Akan tampil di BASTB, dll).
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <Label htmlFor="edit-spj-drive-url-input">
-                            Tautan URL Eksternal / Google Drive (Pilihan Kedua)
-                          </Label>
-                          <a
-                            href="https://drive.google.com/drive/u/3/folders/10N-NmZSzQ8QYYWqwlmgfoqb5EP471snp"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-indigo-600 hover:text-indigo-800 font-medium inline-flex items-center gap-1 hover:underline"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                            Folder Google Drive
-                          </a>
-                        </div>
-                        <Input
-                          id="edit-spj-drive-url-input"
-                          name="driveUrl"
-                          placeholder="https://drive.google.com/drive/folders/..."
-                          value={editForm.driveUrl}
-                          onChange={handleEditChange}
-                          className={`transition-colors duration-500 ${highlightDriveInput ? "border-amber-500 focus:border-amber-500 ring-1 ring-amber-500" : ""}`}
-                        />
-                        <p className="text-xs text-slate-500 mt-1">
-                          Opsional jika ingin menautkan folder eksternal. Disarankan menggunakan fitur Scan / Unggah PDF langsung ke Cloudflare R2.
-                        </p>
-                      </div>
 
-                      {spj.jenisSpj === 'PERJADIN' && (
-                        <>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                              <Label>Asal / Tempat Berangkat</Label>
-                              <Input
-                                name="tempatBerangkat"
-                                value={editForm.tempatBerangkat}
-                                onChange={handleEditChange}
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Tempat Tujuan</Label>
-                              <Input name="tempatTujuan" value={editForm.tempatTujuan} onChange={handleEditChange} />
-                            </div>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
-                              <Label>Tanggal Berangkat</Label>
-                              <Input
-                                type="date"
-                                name="tglBerangkat"
-                                value={editForm.tglBerangkat}
-                                onChange={(e) => {
-                                  const newBerangkat = e.target.value
-                                  setEditForm((prev) => {
-                                    const updated = { ...prev, tglBerangkat: newBerangkat }
-                                    if (updated.tglKembali && newBerangkat && updated.tglKembali < newBerangkat) {
-                                      updated.tglKembali = newBerangkat
-                                    }
-                                    return updated
-                                  })
-                                }}
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Tanggal Kembali</Label>
-                              <Input
-                                type="date"
-                                name="tglKembali"
-                                min={editForm.tglBerangkat || undefined}
-                                value={editForm.tglKembali}
-                                onChange={handleEditChange}
-                              />
-                              {editForm.tglBerangkat && editForm.tglKembali && editForm.tglKembali < editForm.tglBerangkat && (
-                                <p className="text-xs text-red-500 font-medium">
-                                  Tanggal kembali tidak boleh sebelum tanggal berangkat.
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <div className="space-y-2">
-                            <Label>Alat Angkut</Label>
-                            <Input
-                              name="alatAngkut"
-                              value={editForm.alatAngkut}
-                              onChange={handleEditChange}
-                              placeholder="Cth: Darat, Udara, Sungai"
-                            />
-                          </div>
-                        </>
-                      )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setOpenEdit(true)}
+                  className="shadow-none"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit</span>
+                </Button>
 
-                      {spj.jenisSpj === 'MAKAN_MINUM' && (
-                        <div className="space-y-2 w-full">
-                          <Label>Penyedia / Vendor (Pihak Ketiga)</Label>
-                          <div className="grid grid-cols-1">
-                            <div className="min-w-0">
-                              <Combobox 
-                                options={vendorOptions} 
-                                value={localVendorId} 
-                                onChange={setLocalVendorId} 
-                                placeholder="Pilih Vendor..."
-                              />
-                            </div>
-                          </div>
-                          <p className="text-xs text-slate-500 mt-1">Vendor ini akan bertindak sebagai pihak penerima pembayaran pada Kuitansi SPJ Makan Minum.</p>
-                        </div>
-                      )}
-
-                      <div className="flex flex-row items-center justify-between rounded-lg border p-4 bg-slate-50">
-                        <div className="space-y-0.5">
-                          <Label className="text-base">Status Pembayaran</Label>
-                          <p className="text-sm text-muted-foreground">
-                            Tandai jika SPJ ini sudah lunas dibayarkan ke pegawai / vendor.
-                          </p>
-                        </div>
-                        <Switch
-                          checked={editForm.terbayar}
-                          onCheckedChange={(val) => setEditForm({ ...editForm, terbayar: val })}
-                        />
-                      </div>
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <Button variant="outline" onClick={() => setOpenEdit(false)}>
+                <BaseModal
+                  open={openEdit}
+                  onOpenChange={setOpenEdit}
+                  title="Edit Master SPJ"
+                  description="Perbarui sumber dana, tanggal, perihal, atau status pembayaran."
+                  size="lg"
+                  footer={
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setOpenEdit(false)}
+                        disabled={loadingEdit}
+                        className="shadow-none"
+                      >
                         Batal
                       </Button>
                       <Button
+                        type="button"
                         onClick={handleSaveMaster}
                         disabled={
                           loadingEdit ||
@@ -572,20 +426,184 @@ export default function SpjDetailTabs({
                               editForm.tglKembali &&
                               editForm.tglKembali < editForm.tglBerangkat
                             ))
-                        }>
+                        }
+                        className="shadow-none"
+                      >
                         {loadingEdit ? (
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          <Loader2 className="w-4 h-4 animate-spin" />
                         ) : (
-                          <Save className="w-4 h-4 mr-2" />
+                          <Save className="w-4 h-4" />
                         )}
-                        Simpan Perubahan
+                        Simpan
                       </Button>
+                    </>
+                  }
+                >
+                  <div className="space-y-4">
+                    <div className="space-y-1.5 w-full">
+                      <Label className="text-xs font-medium text-slate-700">Sumber Dana (Kode Rekening)</Label>
+                      <div className="grid grid-cols-1">
+                        <div className="min-w-0">
+                          <Combobox
+                            options={kodeRekeningOptions}
+                            value={localRekeningId}
+                            onChange={setLocalRekeningId}
+                            placeholder="Pilih Kode Rekening..."
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Mengubah sumber dana akan menyesuaikan sisa pagu rekening lama dan baru.
+                      </p>
                     </div>
-                  </DialogContent>
-                </Dialog>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium text-slate-700">Tanggal SPJ</Label>
+                        <Input type="date" name="tanggalSpj" value={editForm.tanggalSpj} onChange={handleEditChange} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs font-medium text-slate-700">Nomor BKU (Opsional)</Label>
+                        <Input
+                          name="nomorBku"
+                          value={editForm.nomorBku}
+                          onChange={handleEditChange}
+                          placeholder="Contoh: 001/BKU/2026"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">Perihal / Judul Kegiatan</Label>
+                      <Input name="perihal" value={editForm.perihal} onChange={handleEditChange} />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-medium text-slate-700">Tanggal Pelaksanaan (Opsional)</Label>
+                      <Input type="date" name="tanggalPelaksanaan" value={editForm.tanggalPelaksanaan} onChange={handleEditChange} />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="edit-spj-drive-url-input" className="text-xs font-medium text-slate-700">
+                          Tautan URL / Google Drive (Opsional)
+                        </Label>
+                        <a
+                          href="https://drive.google.com/drive/u/3/folders/10N-NmZSzQ8QYYWqwlmgfoqb5EP471snp"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[11px] text-primary hover:underline font-medium inline-flex items-center gap-1 shrink-0"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          Folder Drive
+                        </a>
+                      </div>
+                      <Input
+                        id="edit-spj-drive-url-input"
+                        name="driveUrl"
+                        placeholder="https://drive.google.com/drive/folders/..."
+                        value={editForm.driveUrl}
+                        onChange={handleEditChange}
+                        className={`transition-colors duration-500 ${highlightDriveInput ? "border-amber-500 focus:border-amber-500 ring-1 ring-amber-500" : ""}`}
+                      />
+                    </div>
+
+                    {spj.jenisSpj === 'PERJADIN' && (
+                      <>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium text-slate-700">Tempat Berangkat</Label>
+                            <Input
+                              name="tempatBerangkat"
+                              value={editForm.tempatBerangkat}
+                              onChange={handleEditChange}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium text-slate-700">Tempat Tujuan</Label>
+                            <Input name="tempatTujuan" value={editForm.tempatTujuan} onChange={handleEditChange} />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium text-slate-700">Tanggal Berangkat</Label>
+                            <Input
+                              type="date"
+                              name="tglBerangkat"
+                              value={editForm.tglBerangkat}
+                              onChange={(e) => {
+                                const newBerangkat = e.target.value
+                                setEditForm((prev) => {
+                                  const updated = { ...prev, tglBerangkat: newBerangkat }
+                                  if (updated.tglKembali && newBerangkat && updated.tglKembali < newBerangkat) {
+                                    updated.tglKembali = newBerangkat
+                                  }
+                                  return updated
+                                })
+                              }}
+                            />
+                          </div>
+                          <div className="space-y-1.5">
+                            <Label className="text-xs font-medium text-slate-700">Tanggal Kembali</Label>
+                            <Input
+                              type="date"
+                              name="tglKembali"
+                              min={editForm.tglBerangkat || undefined}
+                              value={editForm.tglKembali}
+                              onChange={handleEditChange}
+                            />
+                            {editForm.tglBerangkat && editForm.tglKembali && editForm.tglKembali < editForm.tglBerangkat && (
+                              <p className="text-[11px] text-destructive font-medium">
+                                Tanggal kembali tidak boleh sebelum tanggal berangkat.
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-xs font-medium text-slate-700">Alat Angkut</Label>
+                          <Input
+                            name="alatAngkut"
+                            value={editForm.alatAngkut}
+                            onChange={handleEditChange}
+                            placeholder="Cth: Darat, Udara, Sungai"
+                          />
+                        </div>
+                      </>
+                    )}
+
+                    {spj.jenisSpj === 'MAKAN_MINUM' && (
+                      <div className="space-y-1.5 w-full">
+                        <Label className="text-xs font-medium text-slate-700">Penyedia / Vendor</Label>
+                        <div className="grid grid-cols-1">
+                          <div className="min-w-0">
+                            <Combobox
+                              options={vendorOptions}
+                              value={localVendorId}
+                              onChange={setLocalVendorId}
+                              placeholder="Pilih Vendor..."
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between rounded-lg bg-slate-50 p-3.5">
+                      <div className="space-y-0.5 pr-3">
+                        <Label className="text-xs font-semibold text-slate-900">Status Pembayaran</Label>
+                        <p className="text-[11px] text-slate-500">
+                          Tandai jika SPJ sudah lunas dibayarkan.
+                        </p>
+                      </div>
+                      <Switch
+                        checked={editForm.terbayar}
+                        onCheckedChange={(val) => setEditForm({ ...editForm, terbayar: val })}
+                      />
+                    </div>
+                  </div>
+                </BaseModal>
               </div>
             </CardHeader>
-            <CardContent className="px-4 pb-4 sm:p-6 sm:pt-0">
+            <CardContent className="p-4 sm:p-5">
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 text-xs sm:text-sm">
                 <div className="col-span-2 md:col-span-4 flex flex-row items-center justify-between border-b border-slate-100 pb-3 sm:pb-4 mb-2 sm:mb-3 gap-4">
                   <p className="text-slate-500 uppercase tracking-widest text-[10px] sm:text-xs font-bold m-0">Status Pembayaran</p>

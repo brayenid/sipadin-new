@@ -62,18 +62,7 @@ export async function saveDopdTransaction(
         const oldTotal = spj.totalPengeluaran;
         const diff = newTotalDopd - oldTotal;
 
-        if (diff > BigInt(0)) {
-          // Jika bertambah, pastikan sisa saldo mencukupi
-          if (spj.kodeRekening.sisaSaldo < diff) {
-            throw new Error(
-              `Saldo Kode Rekening tidak mencukupi untuk penambahan DOPD ini. Sisa Saldo: ${formatCurrency(
-                spj.kodeRekening.sisaSaldo
-              )}`
-            );
-          }
-        }
-
-        // Update Saldo (Kurangi atau Tambah kembali jika minus)
+        // Update Saldo (Kurangi atau Tambah kembali jika minus; saldo diperbolehkan minus)
         await tx.kodeRekening.update({
           where: { id: spj.kodeRekeningId },
           data: {
@@ -200,17 +189,7 @@ export async function saveDopdHonorarium(
       const diff = newGrandTotal - oldTotal;
 
       // 4. Validasi Saldo Pagu
-      if (diff > BigInt(0)) {
-        if (spj.kodeRekening.sisaSaldo < diff) {
-          throw new Error(
-            `Saldo Kode Rekening tidak mencukupi untuk penambahan DOPD ini. Sisa Saldo: ${formatCurrency(
-              spj.kodeRekening.sisaSaldo
-            )}`
-          );
-        }
-      }
-
-      // 5. Update Saldo (Kurangi atau Tambah kembali jika minus)
+      // 5. Update Saldo (Kurangi atau Tambah kembali jika minus; saldo diperbolehkan minus)
       if (diff !== BigInt(0)) {
         await tx.kodeRekening.update({
           where: { id: spj.kodeRekeningId },

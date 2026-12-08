@@ -31,6 +31,12 @@ import {
 } from "lucide-react";
 import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 import ExcelColumnFilter from "../pegawai/ExcelColumnFilter";
+import {
+  SummaryGrid,
+  SummaryCard,
+  SectionCard,
+  CompactSelect,
+} from "@/components/shared";
 
 type Pegawai = {
   id: string;
@@ -337,108 +343,82 @@ export default function PegawaiInternalList({
   };
 
   return (
-    <div className="space-y-6 pb-24 lg:pb-0">
+    <div className="space-y-4 sm:space-y-5 pb-24 lg:pb-0">
       {/* Kartu Ringkasan Atas */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-        <Card className="p-4 bg-white border-slate-200/70 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-medium">Total Pegawai</p>
-              <h3 className="text-xl font-bold text-slate-900">{stats.totalPegawai}</h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 bg-white border-slate-200/70 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
-              <UserCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-medium">Tim Internal (SPJ & Naskah)</p>
-              <h3 className="text-xl font-bold text-emerald-600">{stats.totalInternal}</h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 bg-white border-slate-200/70 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-slate-100 text-slate-600 rounded-xl">
-              <UserX className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-medium">Pegawai Eksternal/Luar</p>
-              <h3 className="text-xl font-bold text-slate-900">{stats.totalEksternal}</h3>
-            </div>
-          </div>
-        </Card>
-
-        <Card className="p-4 bg-white border-slate-200/70 shadow-xs">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-amber-50 text-amber-600 rounded-xl">
-              <Building2 className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 font-medium">Internal Ber-Eselon</p>
-              <h3 className="text-xl font-bold text-slate-900">{stats.countEselon}</h3>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <SummaryGrid columns={4}>
+        <SummaryCard
+          title="Total Pegawai"
+          value={stats.totalPegawai.toLocaleString("id-ID")}
+          icon={<Users className="w-4 h-4" />}
+        />
+        <SummaryCard
+          title="Tim Internal"
+          value={stats.totalInternal.toLocaleString("id-ID")}
+          icon={<UserCheck className="w-4 h-4" />}
+          tone="emerald"
+        />
+        <SummaryCard
+          title="Eksternal / Luar"
+          value={stats.totalEksternal.toLocaleString("id-ID")}
+          icon={<UserX className="w-4 h-4" />}
+        />
+        <SummaryCard
+          title="Internal Ber-Eselon"
+          value={stats.countEselon.toLocaleString("id-ID")}
+          icon={<Building2 className="w-4 h-4" />}
+          tone="amber"
+        />
+      </SummaryGrid>
 
       {/* Main Content Card */}
-      <Card className="bg-white border-slate-200/70 shadow-xs overflow-hidden rounded-xl">
-        <CardHeader className="p-4 sm:p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <CardTitle className="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
-              <UserCheck className="w-5 h-5 text-indigo-600" />
-              Kelola Tim Internal
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
-                {displayedData.length}
-                {displayedData.length !== bulkData.length ? ` dari ${bulkData.length}` : ""}
-              </span>
-              {isPending && <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />}
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500 mt-1">
-              Centang pegawai yang termasuk dalam Tim Internal. Hanya pegawai yang dicentang yang akan muncul di dropdown pembuatan SPJ, personel, dan penandatangan Naskah Dinas.
-            </CardDescription>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+      <SectionCard
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>Kelola Tim Internal</span>
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">
+              {displayedData.length}
+              {displayedData.length !== bulkData.length ? ` / ${bulkData.length}` : ""}
+            </span>
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />}
+          </span>
+        }
+        description="Centang pegawai yang termasuk dalam Tim Internal untuk dropdown SPJ & Naskah Dinas."
+        actions={
+          <div className="flex items-center gap-2">
             {totalChanges > 0 && (
-              <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-200 flex items-center text-xs">
+              <Badge
+                variant="secondary"
+                className="bg-amber-50 text-amber-800 border-amber-200/80 flex items-center text-xs tabular-nums"
+              >
                 <AlertCircle className="w-3.5 h-3.5 mr-1" />
-                {totalChanges} belum disimpan
+                {totalChanges} berubah
               </Badge>
             )}
             <Button
               onClick={handleSaveBulk}
               disabled={bulkLoading || isPending || totalChanges === 0}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs h-9 px-4 font-bold shadow-xs"
+              className="shadow-none"
             >
               {bulkLoading ? (
-                <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
-                <Save className="w-3.5 h-3.5 mr-1.5" />
+                <Save className="w-4 h-4" />
               )}
-              Simpan Perubahan
+              Simpan
             </Button>
           </div>
-        </CardHeader>
-
-        <CardContent className="p-4 sm:p-6 space-y-4">
+        }
+      >
+        <div className="space-y-4">
           {/* Search & Filter Bar */}
-          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="pointer-events-none w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <Input
                 placeholder="Cari nama pegawai, NIP, jabatan, atau OPD..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9 text-xs h-9"
+                className="pl-9 h-9"
               />
               {isPending && (
                 <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -448,43 +428,46 @@ export default function PegawaiInternalList({
             </div>
 
             <div className="flex flex-wrap sm:flex-nowrap gap-2 items-center">
-              <select
+              <CompactSelect
                 value={filterStatus}
                 onChange={(e) => updateUrl({ status: e.target.value, page: "1" })}
-                className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-700 h-9"
-              >
-                <option value="ALL">Semua Status (Semua Pegawai)</option>
-                <option value="INTERNAL">Hanya Tim Internal (Aktif SPJ & Naskah)</option>
-                <option value="EKSTERNAL">Hanya Eksternal / Belum Masuk Tim</option>
-              </select>
+                options={[
+                  { value: "ALL", label: "Semua Status" },
+                  { value: "INTERNAL", label: "Tim Internal" },
+                  { value: "EKSTERNAL", label: "Eksternal / Luar" },
+                ]}
+                className="w-full sm:w-40"
+                aria-label="Filter status tim"
+              />
 
-              <select
+              <CompactSelect
                 value={filterEselon}
                 onChange={(e) => updateUrl({ eselon: e.target.value, page: "1" })}
-                className="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5 bg-white font-medium text-slate-700 h-9"
-              >
-                <option value="ALL">Semua Eselon</option>
-                <option value="I.a">Eselon I.a</option>
-                <option value="I.b">Eselon I.b</option>
-                <option value="II.a">Eselon II.a</option>
-                <option value="II.b">Eselon II.b</option>
-                <option value="III.a">Eselon III.a</option>
-                <option value="III.b">Eselon III.b</option>
-                <option value="IV.a">Eselon IV.a</option>
-                <option value="IV.b">Eselon IV.b</option>
-                <option value="NON_ESELON">Non Eselon / Staf</option>
-              </select>
+                options={[
+                  { value: "ALL", label: "Semua Eselon" },
+                  { value: "I.a", label: "Eselon I.a" },
+                  { value: "I.b", label: "Eselon I.b" },
+                  { value: "II.a", label: "Eselon II.a" },
+                  { value: "II.b", label: "Eselon II.b" },
+                  { value: "III.a", label: "Eselon III.a" },
+                  { value: "III.b", label: "Eselon III.b" },
+                  { value: "IV.a", label: "Eselon IV.a" },
+                  { value: "IV.b", label: "Eselon IV.b" },
+                  { value: "NON_ESELON", label: "Non Eselon / Staf" },
+                ]}
+                className="w-full sm:w-40"
+                aria-label="Filter eselon"
+              />
 
               {activeFiltersCount > 0 && (
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
                   onClick={handleResetAllFilters}
-                  className="h-9 px-2.5 text-xs text-indigo-700 bg-indigo-50/70 border-indigo-200 hover:bg-indigo-100/80 font-medium"
+                  className="shadow-none"
                 >
-                  <FilterX className="w-3.5 h-3.5 mr-1" />
-                  Reset Filter ({activeFiltersCount})
+                  <FilterX className="w-4 h-4" />
+                  Reset ({activeFiltersCount})
                 </Button>
               )}
             </div>
@@ -717,8 +700,8 @@ export default function PegawaiInternalList({
               </p>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {/* Mobile Floating Action Bar (3-button standard) */}
       <MobileBottomNav
@@ -726,14 +709,14 @@ export default function PegawaiInternalList({
           <Button
             onClick={handleSaveBulk}
             disabled={bulkLoading || totalChanges === 0}
-            className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm"
+            className="w-full h-10 font-semibold text-xs shadow-none"
           >
             {bulkLoading ? (
-              <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
-              <Save className="w-4 h-4 mr-1.5" />
+              <Save className="w-4 h-4" />
             )}
-            Simpan Perubahan {totalChanges > 0 ? `(${totalChanges})` : ""}
+            Simpan {totalChanges > 0 ? `(${totalChanges})` : ""}
           </Button>
         }
       />

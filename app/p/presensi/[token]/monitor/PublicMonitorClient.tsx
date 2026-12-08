@@ -17,6 +17,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { SectionCard, CompactSelect, StatusBadge, EmptyState } from "@/components/shared";
 
 interface MonitorData {
   agenda: {
@@ -151,152 +154,155 @@ export default function PublicMonitorClient({
   const formattedLastUpdated = formatWita(data.lastUpdated, "HH:mm:ss");
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 pb-24 sm:pb-12 font-sans text-xs">
+    <div className="min-h-screen bg-background text-foreground pb-24 sm:pb-12 font-sans text-xs">
       {/* Top Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between gap-4">
+      <header className="bg-card/95 backdrop-blur border-b border-border/60 sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-13 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sipadin.png"
               alt="SIPADIN"
-              className="h-6.5 w-auto object-contain shrink-0"
+              className="h-6 w-auto object-contain shrink-0"
             />
-            <div className="min-w-0 border-l border-slate-200 pl-2">
-              <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-semibold text-slate-500 font-mono">
-                  Live Monitor
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-500 truncate max-w-[260px] sm:max-w-md">{data.agenda.namaKegiatan}</p>
+            <div className="min-w-0 border-l border-border/70 pl-2.5">
+              <span className="text-[11px] font-semibold text-muted-foreground block leading-tight">
+                Live Monitor
+              </span>
+              <p className="text-xs font-medium text-foreground truncate max-w-[180px] sm:max-w-md leading-tight">
+                {data.agenda.namaKegiatan}
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {/* Desktop Refresh Button */}
-            <button
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={handleRefresh}
               disabled={isPending}
-              className="hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 transition cursor-pointer disabled:opacity-60"
+              className="hidden sm:inline-flex"
             >
-              <RefreshCw className={`w-3.5 h-3.5 text-slate-500 ${isPending ? "animate-spin text-indigo-600" : ""}`} />
-              <span>{isPending ? "Menyegarkan..." : "Segarkan"}</span>
-              <span className="text-[10px] text-slate-400 font-mono ml-0.5">({formattedLastUpdated})</span>
-            </button>
+              <RefreshCw className={`size-3.5 ${isPending ? "animate-spin" : ""}`} />
+              <span>{isPending ? "Memuat..." : "Segarkan"}</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums">({formattedLastUpdated})</span>
+            </Button>
 
-            {/* Form Link */}
             <Link
-              href={data.agenda.publicToken ? `/p/presensi/${data.agenda.publicToken}` : `/p/presensi/${data.agenda.id}`}
-              className="inline-flex items-center gap-1 h-8 px-3 rounded-md text-xs font-semibold bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 transition"
+              href={
+                data.agenda.publicToken
+                  ? `/p/presensi/${data.agenda.publicToken}`
+                  : `/p/presensi/${data.agenda.id}`
+              }
               target="_blank"
             >
-              <span>Isi Presensi</span>
-              <ExternalLink className="w-3 h-3" />
+              <Button type="button" size="sm">
+                <span>Presensi</span>
+                <ExternalLink className="size-3.5" />
+              </Button>
             </Link>
           </div>
         </div>
       </header>
 
       {/* Main Container */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-3">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-3.5">
         {/* Info & Stats Bar */}
-        <div className="bg-white rounded-lg border border-slate-200/80 p-3.5 sm:p-4 space-y-3 shadow-2xs">
-          {/* Header Info */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h1 className="text-sm sm:text-base font-bold text-slate-900">
+        <SectionCard contentClassName="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/60 pb-3">
+            <div className="min-w-0">
+              <h1 className="text-sm sm:text-base font-bold text-foreground leading-snug">
                 {data.agenda.namaKegiatan}
               </h1>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 mt-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground mt-1">
                 {data.agenda.tanggal && (
                   <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    <Calendar className="size-3.5 shrink-0" />
                     {data.agenda.hari ? `${data.agenda.hari}, ` : ""}
                     {formatWita(data.agenda.tanggal, "dd MMMM yyyy")}
                   </span>
                 )}
                 {data.agenda.waktu && (
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    <Clock className="size-3.5 shrink-0" />
                     {data.agenda.waktu}
                   </span>
                 )}
                 {data.agenda.tempat && (
                   <span className="flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <MapPin className="size-3.5 shrink-0" />
                     {data.agenda.tempat}
                   </span>
                 )}
               </div>
             </div>
 
-            <span className="text-[11px] font-semibold text-slate-600 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded self-start sm:self-center">
-              Partisipasi: <b className="text-slate-900 font-bold">{data.stats.persentase}%</b> ({data.stats.totalMengisi}/{data.stats.total})
-            </span>
+            <StatusBadge tone="primary" className="self-start sm:self-center tabular-nums">
+              Partisipasi {data.stats.persentase}% ({data.stats.totalMengisi}/{data.stats.total})
+            </StatusBadge>
           </div>
 
-          {/* Inline Stats Badges (Native SIPADIN Style) */}
-          <div className="flex flex-wrap items-center gap-1.5 text-xs">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white border border-slate-200 text-slate-700 font-medium text-[11.5px]">
-              Total: <b className="font-bold text-slate-900">{data.stats.total}</b>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium text-[11.5px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              Hadir: <b className="font-bold">{data.stats.hadir}</b>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-800 font-medium text-[11.5px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              Mewakili: <b className="font-bold">{data.stats.mewakili}</b>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 border border-amber-200 text-amber-800 font-medium text-[11.5px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-              Izin: <b className="font-bold">{data.stats.izin}</b>
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200 text-slate-600 font-medium text-[11.5px]">
-              <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-              Belum Hadir: <b className="font-bold">{data.stats.tidakHadir}</b>
-            </span>
+          {/* Divided Stat Strip */}
+          <div className="flex flex-wrap items-center divide-x divide-border/70 text-xs">
+            {[
+              { label: "Total", value: data.stats.total },
+              { label: "Hadir", value: data.stats.hadir },
+              { label: "Mewakili", value: data.stats.mewakili },
+              { label: "Izin", value: data.stats.izin },
+              { label: "Belum", value: data.stats.tidakHadir },
+            ].map((stat, idx) => (
+              <div
+                key={stat.label}
+                className={`flex items-center gap-1.5 tabular-nums ${
+                  idx === 0 ? "pr-3" : "px-3"
+                }`}
+              >
+                <span className="text-muted-foreground">{stat.label}</span>
+                <span className="font-semibold text-foreground">{stat.value}</span>
+              </div>
+            ))}
           </div>
-        </div>
+        </SectionCard>
 
-        {/* Filter & Search Bar */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5">
-          <div className="relative w-full sm:w-80">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
-            <input
+        {/* Filter & Search Bar (Unified h-9) */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="size-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
               type="text"
               placeholder="Cari nama, jabatan, atau OPD..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8.5 pr-3 h-8.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              className="pl-8 h-9 text-xs bg-card"
             />
           </div>
 
-          <select
+          <CompactSelect
+            aria-label="Filter status kehadiran"
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="h-8.5 text-xs border border-slate-300 rounded-md px-2.5 bg-white text-slate-700 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 w-full sm:w-48 cursor-pointer"
-          >
-            <option value="ALL">Semua Status ({data.stats.total})</option>
-            <option value="HADIR">Hadir ({data.stats.hadir})</option>
-            <option value="MEWAKILI">Mewakili ({data.stats.mewakili})</option>
-            <option value="IZIN">Izin ({data.stats.izin})</option>
-            <option value="TIDAK_HADIR">Belum Hadir ({data.stats.tidakHadir})</option>
-          </select>
+            options={[
+              { value: "ALL", label: `Semua (${data.stats.total})` },
+              { value: "HADIR", label: `Hadir (${data.stats.hadir})` },
+              { value: "MEWAKILI", label: `Mewakili (${data.stats.mewakili})` },
+              { value: "IZIN", label: `Izin (${data.stats.izin})` },
+              { value: "TIDAK_HADIR", label: `Belum (${data.stats.tidakHadir})` },
+            ]}
+          />
         </div>
 
         {/* Table Container */}
-        <div className="bg-white border border-slate-200/80 rounded-lg overflow-hidden shadow-2xs">
+        <div className="surface-card rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead className="bg-slate-50/80 border-b border-slate-200 text-slate-600 font-semibold text-[11px]">
+            <table className="w-full table-fixed text-left border-collapse">
+              <thead className="bg-muted/40 border-b border-border/70 text-muted-foreground font-semibold text-[11px] uppercase tracking-wider">
                 <tr>
                   <th className="w-10 py-2.5 px-3 text-center">No</th>
-                  <th className="py-2.5 px-3 min-w-[220px]">Pegawai &amp; OPD</th>
-                  <th className="w-40 py-2.5 px-3 text-center">Status Kehadiran</th>
-                  <th className="py-2.5 px-3 min-w-[220px]">Data Perwakilan / Alasan</th>
-                  <th className="w-40 py-2.5 px-3 text-center">Bukti &amp; Waktu Presensi</th>
+                  <th className="py-2.5 px-3">Pegawai &amp; OPD</th>
+                  <th className="w-28 py-2.5 px-3 text-center">Status</th>
+                  <th className="w-52 py-2.5 px-3">Perwakilan / Alasan</th>
+                  <th className="w-36 py-2.5 px-3 text-center">Bukti &amp; Waktu</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">

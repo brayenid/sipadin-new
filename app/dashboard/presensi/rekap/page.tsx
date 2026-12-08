@@ -1,7 +1,6 @@
 import { getRekapKehadiranOpd } from "@/app/actions/absensi";
+import { PageShell, PageHeader } from "@/components/shared";
 import RekapKehadiranView from "./RekapKehadiranView";
-import Link from "next/link";
-import { ChevronLeft, BarChart3 } from "lucide-react";
 
 export const metadata = {
   title: "Rekapitulasi Kehadiran OPD - SIPADIN",
@@ -49,35 +48,16 @@ export default async function RekapAbsensiPage({
   });
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto w-full">
-      <div className="mb-6">
-        {/* Breadcrumb */}
-        <div className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-500 mb-3">
-          <Link
-            href="/dashboard/presensi"
-            className="hover:text-slate-900 transition-colors flex items-center gap-1"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            Presensi Digital
-          </Link>
-          <span>/</span>
-          <span className="font-medium text-slate-900">Rekapitulasi Kehadiran</span>
-        </div>
+    <PageShell>
+      <PageHeader
+        title="Rekapitulasi Kehadiran"
+        description="Laporan akumulasi tingkat kehadiran Pegawai pada seluruh kegiatan."
+        backHref="/dashboard/presensi"
+        backLabel="Kembali ke Presensi Digital"
+      />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-extrabold sm:text-2xl sm:font-bold tracking-tight text-slate-900 flex items-center gap-2">
-              Rekapitulasi Kehadiran Pegawai
-            </h1>
-            <p className="text-xs font-medium sm:text-sm sm:font-normal text-slate-500 mt-1">
-              Laporan akumulasi tingkat kehadiran Pegawai pada seluruh kegiatan.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <RekapKehadiranView 
-        initialData={data as any} 
+      <RekapKehadiranView
+        initialData={data as any}
         selectedYear={selectedYear}
         selectedBulan={selectedBulan}
         selectedKategori={selectedKategori}
@@ -85,6 +65,6 @@ export default async function RekapAbsensiPage({
         customStartDate={customStartDate}
         customEndDate={customEndDate}
       />
-    </div>
+    </PageShell>
   );
 }

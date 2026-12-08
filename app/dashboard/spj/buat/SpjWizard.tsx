@@ -2,16 +2,16 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Combobox } from "@/components/ui/combobox";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, Plus, Loader2, Save, ArrowRight, ArrowLeft, CheckCircle2, ExternalLink } from "lucide-react";
+import { SectionCard, EmptyState } from "@/components/shared";
+import { Trash2, Plus, Loader2, ArrowRight, ArrowLeft, CheckCircle2, ExternalLink, Users, ChevronRight } from "lucide-react";
 import { createSpjTransaction } from "@/app/actions/spj";
+import { cn } from "@/lib/utils";
 
 // -- TYPES --
 type SpjWizardProps = {
@@ -217,47 +217,78 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
     }
   };
 
-  return (
-    <Card className="w-full py-0">
-      <CardHeader className="pt-4 pb-3 sm:p-4 border-b">
-        <CardTitle className="text-sm font-extrabold sm:text-base sm:font-semibold">Form Wizard SPJ</CardTitle>
-      </CardHeader>
-      
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        {/* TAB LIST DISABLED POINTER EVENTS SO USER MUST USE BUTTONS */}
-        <div className="px-6">
-          <TabsList className="pointer-events-none mb-6">
-            <TabsTrigger value="step-1">
-              {jenisSpj === "HONORARIUM" ? "1. Info Dasar & Final" : "1. Info Dasar"}
-            </TabsTrigger>
-            {jenisSpj !== "HONORARIUM" && (
-              <TabsTrigger value="step-2">2. Detail SPJ</TabsTrigger>
-            )}
-            {!["PERJADIN", "HONORARIUM"].includes(jenisSpj) && (
-              <TabsTrigger value="step-3">
-                {jenisSpj === "MAKAN_MINUM" ? "3. Rincian Biaya & Final" : "3. Rincian Biaya"}
-              </TabsTrigger>
-            )}
-            {!["MAKAN_MINUM", "HONORARIUM"].includes(jenisSpj) && (
-              <TabsTrigger value="step-4">
-                {jenisSpj === "PERJADIN" ? "3. Personil & Final" : "4. Personil & Final"}
-              </TabsTrigger>
-            )}
-          </TabsList>
-        </div>
+  const steps = useMemo(() => {
+    const list: Array<{ id: string; label: string }> = [
+      { id: "step-1", label: "Info Dasar" },
+    ];
+    if (jenisSpj !== "HONORARIUM") {
+      list.push({ id: "step-2", label: "Detail SPJ" });
+    }
+    if (!["PERJADIN", "HONORARIUM"].includes(jenisSpj)) {
+      list.push({ id: "step-3", label: "Rincian Biaya" });
+    }
+    if (!["MAKAN_MINUM", "HONORARIUM"].includes(jenisSpj)) {
+      list.push({ id: "step-4", label: "Personil" });
+    }
+    return list;
+  }, [jenisSpj]);
 
-        {/* STEP 1: INFO DASAR */}
-        <TabsContent value="step-1" className="p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+  const currentStepIdx = steps.findIndex((s) => s.id === activeTab);
+
+  const selectClass =
+    "flex h-9 w-full rounded-lg border border-input bg-card px-3 py-1.5 text-[13px] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/30 focus-visible:border-ring transition-colors disabled:opacity-50";
+
+  return (
+    <SectionCard
+      title="Form Wizard SPJ"
+      description="Lengkapi tahapan berikut secara berurutan."
+      noPadding
+    >
+      {/* Compact Step Indicator */}
+      <div className="px-3.5 py-2.5 sm:px-4 border-b border-border/60 bg-muted/25 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 min-w-max">
+          {steps.map((step, idx) => {
+            const isActive = step.id === activeTab;
+            const isCompleted = idx < currentStepIdx;
+            return (
+              <div key={step.id} className="flex items-center gap-1.5">
+                <div
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-1.5 py-0.5 text-xs transition-colors",
+                    isActive
+                      ? "text-primary font-bold"
+                      : isCompleted
+                        ? "text-foreground font-medium"
+                        : "text-muted-foreground font-medium"
+                  )}
+                >
+                  <span className="tabular-nums">{idx + 1}.</span>
+                  <span>{step.label}</span>
+                </div>
+                {idx < steps.length - 1 && (
+                  <ChevronRight className="size-3.5 text-muted-foreground/50 shrink-0" />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* STEP 1: INFO DASAR */}
+      {activeTab === "step-1" && (
+        <div className="p-3.5 sm:p-5 space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {userRole === "SUPER_ADMIN" && (
-              <div className="space-y-2 md:col-span-2">
-                <Label>Pilih Tim Kerja (Khusus Super Admin) <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5 md:col-span-2">
+                <Label className="text-xs font-medium">
+                  Pilih Tim Kerja (Khusus Super Admin) <span className="text-destructive">*</span>
+                </Label>
                 <select
-                  className="flex h-9 sm:h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/15 focus-visible:border-indigo-600 transition-colors"
+                  className={selectClass}
                   value={selectedUserId || ""}
                   onChange={(e) => {
                     setSelectedUserId(e.target.value);
-                    setKodeRekeningId(""); // reset rekening on team change
+                    setKodeRekeningId("");
                   }}
                 >
                   <option value="" disabled>Pilih Tim Kerja...</option>
@@ -265,13 +296,16 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
                     <option key={t.id} value={t.id}>{t.name}</option>
                   ))}
                 </select>
-                <p className="text-[10px] sm:text-xs text-amber-600">Anda harus memilih Tim Kerja terlebih dahulu sebelum memilih Sumber Dana.</p>
+                <p className="text-[11px] text-amber-600">
+                  Pilih Tim Kerja terlebih dahulu sebelum memilih Sumber Dana.
+                </p>
               </div>
             )}
-            <div className="space-y-2">
-              <Label>Jenis SPJ</Label>
-              <select 
-                className="flex h-9 sm:h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600/15 focus-visible:border-indigo-600 transition-colors disabled:opacity-50"
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Jenis SPJ</Label>
+              <select
+                className={selectClass}
                 value={jenisSpj}
                 onChange={(e) => setJenisSpj(e.target.value)}
               >
@@ -281,111 +315,179 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
                 <option value="OPERASIONAL">Operasional Kantor</option>
               </select>
             </div>
-            
-            <div className="space-y-2">
-              <Label>Sumber Dana (Kode Rekening) <span className="text-red-500">*</span></Label>
-              <Combobox 
-                options={kodeRekeningOptions} 
-                value={kodeRekeningId} 
-                onChange={setKodeRekeningId} 
+
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">
+                Sumber Dana (Kode Rekening) <span className="text-destructive">*</span>
+              </Label>
+              <Combobox
+                options={kodeRekeningOptions}
+                value={kodeRekeningId}
+                onChange={setKodeRekeningId}
                 placeholder="Pilih Kode Rekening..."
               />
             </div>
 
-            <div className="space-y-2">
-              <Label>Tanggal SPJ <span className="text-red-500">*</span></Label>
-              <Input type="date" value={tanggalSpj} onChange={(e) => setTanggalSpj(e.target.value)} />
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">
+                Tanggal SPJ <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                type="date"
+                className="h-9 text-[13px]"
+                value={tanggalSpj}
+                onChange={(e) => setTanggalSpj(e.target.value)}
+              />
             </div>
 
             {["HONORARIUM", "MAKAN_MINUM", "OPERASIONAL"].includes(jenisSpj) && (
-              <div className="space-y-2">
-                <Label>Tanggal Pelaksanaan <span className="text-red-500">*</span></Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">
+                  Tanggal Pelaksanaan <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   type="date"
+                  className="h-9 text-[13px]"
                   value={tanggalPelaksanaan}
                   onChange={(e) => setTanggalPelaksanaan(e.target.value)}
                 />
-                <p className="text-[10px] sm:text-xs text-slate-500">Tanggal pelaksanaan kegiatan wajib diisi untuk SPJ jenis ini.</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Wajib diisi untuk SPJ jenis ini.
+                </p>
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label>Nomor BKU (Opsional)</Label>
-              <Input placeholder="001/BKU/2026" value={nomorBku} onChange={(e) => setNomorBku(e.target.value)} />
+            <div className="space-y-1.5">
+              <Label className="text-xs font-medium">Nomor BKU (Opsional)</Label>
+              <Input
+                className="h-9 text-[13px]"
+                placeholder="001/BKU/2026"
+                value={nomorBku}
+                onChange={(e) => setNomorBku(e.target.value)}
+              />
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label>Tautan URL Eksternal / Drive (Opsional)</Label>
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <Label className="text-xs font-medium">URL Eksternal / Drive (Opsional)</Label>
                 <a
                   href="https://drive.google.com/drive/u/3/folders/10N-NmZSzQ8QYYWqwlmgfoqb5EP471snp"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-indigo-600 hover:text-indigo-800 font-medium inline-flex items-center gap-1 hover:underline"
+                  className="text-[11px] text-primary hover:underline font-medium inline-flex items-center gap-1 shrink-0"
                 >
-                  <ExternalLink className="w-3 h-3" />
-                  Folder Google Drive
+                  <ExternalLink className="size-3" />
+                  Buka Drive
                 </a>
               </div>
-              <Input placeholder="Opsional (Scan & upload PDF ke R2 tersedia setelah SPJ disimpan)" value={driveUrl} onChange={(e) => setDriveUrl(e.target.value)} />
+              <Input
+                className="h-9 text-[13px]"
+                placeholder="Opsional (Scan & upload PDF tersedia setelah SPJ disimpan)"
+                value={driveUrl}
+                onChange={(e) => setDriveUrl(e.target.value)}
+              />
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <Label>Perihal Kegiatan <span className="text-red-500">*</span></Label>
-              <Input placeholder="Contoh: Perjalanan Dinas dalam rangka Koordinasi Anggaran ke Provinsi..." value={perihal} onChange={(e) => setPerihal(e.target.value)} />
-              <p className="text-[10px] sm:text-xs text-slate-500">Perihal ini akan digunakan secara otomatis pada dokumen Surat Tugas, Telaahan, dll.</p>
+            <div className="space-y-1.5 md:col-span-2">
+              <Label className="text-xs font-medium">
+                Perihal Kegiatan <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                className="h-9 text-[13px]"
+                placeholder="Contoh: Perjalanan Dinas dalam rangka Koordinasi Anggaran ke Provinsi..."
+                value={perihal}
+                onChange={(e) => setPerihal(e.target.value)}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Digunakan otomatis pada dokumen Surat Tugas, Telaahan, dan laporan.
+              </p>
             </div>
           </div>
-          
-          <div className="flex justify-end pt-4">
+
+          {errorMsg && jenisSpj === "HONORARIUM" && (
+            <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-xs border border-destructive/20">
+              {errorMsg}
+            </div>
+          )}
+
+          <div className="flex justify-end pt-3 border-t border-border/60">
             {jenisSpj === "HONORARIUM" ? (
-              <Button 
-                onClick={handleSubmit} 
-                disabled={loading || !isValidSaldo || !kodeRekeningId || !tanggalSpj || !perihal || !tanggalPelaksanaan} 
-                className="bg-primary text-white"
+              <Button
+                onClick={handleSubmit}
+                disabled={
+                  loading ||
+                  !isValidSaldo ||
+                  !kodeRekeningId ||
+                  !tanggalSpj ||
+                  !perihal ||
+                  !tanggalPelaksanaan
+                }
               >
-                {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />} 
-                Simpan & Rekam SPJ
+                {loading ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="size-3.5" />
+                )}
+                Simpan SPJ
               </Button>
             ) : (
-              <Button 
-                onClick={() => setActiveTab("step-2")} 
+              <Button
+                onClick={() => setActiveTab("step-2")}
                 disabled={
-                  !kodeRekeningId || 
-                  !tanggalSpj || 
-                  !perihal || 
+                  !kodeRekeningId ||
+                  !tanggalSpj ||
+                  !perihal ||
                   (["MAKAN_MINUM", "OPERASIONAL"].includes(jenisSpj) && !tanggalPelaksanaan)
                 }
               >
-                Selanjutnya <ArrowRight className="w-4 h-4 ml-2" />
+                Lanjut
+                <ArrowRight className="size-3.5" />
               </Button>
             )}
           </div>
-        </TabsContent>
+        </div>
+      )}
 
-        {/* STEP 2: DETAIL SPESIFIK */}
-        <TabsContent value="step-2" className="p-6 space-y-6">
-          
+      {/* STEP 2: DETAIL SPESIFIK */}
+      {activeTab === "step-2" && (
+        <div className="p-3.5 sm:p-5 space-y-4">
           {jenisSpj === "PERJADIN" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label>Tempat Berangkat</Label>
-                <Input value={perjadin.tempatBerangkat} onChange={(e) => setPerjadin({...perjadin, tempatBerangkat: e.target.value})} />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Tempat Berangkat</Label>
+                <Input
+                  className="h-9 text-[13px]"
+                  value={perjadin.tempatBerangkat}
+                  onChange={(e) =>
+                    setPerjadin({ ...perjadin, tempatBerangkat: e.target.value })
+                  }
+                />
               </div>
-              <div className="space-y-2">
-                <Label>Tempat Tujuan</Label>
-                <Input value={perjadin.tempatTujuan} onChange={(e) => setPerjadin({...perjadin, tempatTujuan: e.target.value})} />
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Tempat Tujuan</Label>
+                <Input
+                  className="h-9 text-[13px]"
+                  value={perjadin.tempatTujuan}
+                  onChange={(e) =>
+                    setPerjadin({ ...perjadin, tempatTujuan: e.target.value })
+                  }
+                />
               </div>
-              <div className="space-y-2">
-                <Label>Tanggal Berangkat</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Tanggal Berangkat</Label>
                 <Input
                   type="date"
+                  className="h-9 text-[13px]"
                   value={perjadin.tglBerangkat}
                   onChange={(e) => {
                     const newBerangkat = e.target.value;
                     setPerjadin((prev) => {
                       const updated = { ...prev, tglBerangkat: newBerangkat };
-                      if (updated.tglKembali && newBerangkat && updated.tglKembali < newBerangkat) {
+                      if (
+                        updated.tglKembali &&
+                        newBerangkat &&
+                        updated.tglKembali < newBerangkat
+                      ) {
                         updated.tglKembali = newBerangkat;
                       }
                       return updated;
@@ -393,128 +495,196 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
                   }}
                 />
               </div>
-              <div className="space-y-2">
-                <Label>Tanggal Kembali</Label>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-medium">Tanggal Kembali</Label>
                 <Input
                   type="date"
+                  className="h-9 text-[13px]"
                   value={perjadin.tglKembali}
                   min={perjadin.tglBerangkat || undefined}
-                  onChange={(e) => setPerjadin({ ...perjadin, tglKembali: e.target.value })}
+                  onChange={(e) =>
+                    setPerjadin({ ...perjadin, tglKembali: e.target.value })
+                  }
                 />
-                {perjadin.tglBerangkat && perjadin.tglKembali && perjadin.tglKembali < perjadin.tglBerangkat && (
-                  <p className="text-xs text-red-500 font-medium">
-                    Tanggal kembali tidak boleh sebelum tanggal berangkat.
-                  </p>
-                )}
+                {perjadin.tglBerangkat &&
+                  perjadin.tglKembali &&
+                  perjadin.tglKembali < perjadin.tglBerangkat && (
+                    <p className="text-[11px] text-destructive font-medium">
+                      Tanggal kembali tidak boleh sebelum tanggal berangkat.
+                    </p>
+                  )}
               </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label>Alat Angkut</Label>
-                <Input value={perjadin.alatAngkut} onChange={(e) => setPerjadin({...perjadin, alatAngkut: e.target.value})} />
+              <div className="space-y-1.5 md:col-span-2">
+                <Label className="text-xs font-medium">Alat Angkut</Label>
+                <Input
+                  className="h-9 text-[13px]"
+                  value={perjadin.alatAngkut}
+                  onChange={(e) =>
+                    setPerjadin({ ...perjadin, alatAngkut: e.target.value })
+                  }
+                />
               </div>
             </div>
           )}
 
           {jenisSpj === "MAKAN_MINUM" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start bg-slate-50 border border-slate-200 p-8 rounded-xl">
-              <div className="space-y-3">
-                <Label className="text-base font-semibold text-slate-900">Pilih Vendor / Katering</Label>
-                <Combobox 
-                  options={vendorOptions} 
-                  value={mamin.vendorId} 
-                  onChange={(v) => setMamin({...mamin, vendorId: v})} 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start bg-muted/30 border border-border/60 p-4 rounded-xl">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Pilih Vendor / Katering</Label>
+                <Combobox
+                  options={vendorOptions}
+                  value={mamin.vendorId}
+                  onChange={(v) => setMamin({ ...mamin, vendorId: v })}
                   placeholder="Cari Vendor..."
                 />
-                <p className="text-xs text-slate-500">Pilih penyedia makan/minum dari daftar master data.</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Pilih penyedia makan/minum dari master data.
+                </p>
               </div>
-              <div className="space-y-3">
-                <Label className="text-base font-semibold text-slate-900">Jumlah Peserta</Label>
-                <Input type="number" min="1" value={mamin.jumlahPeserta} onChange={(e) => setMamin({...mamin, jumlahPeserta: e.target.value})} placeholder="Contoh: 50" className="bg-white" />
-                <p className="text-xs text-slate-500">Estimasi kuantitas porsi konsumsi yang disediakan.</p>
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">Jumlah Peserta</Label>
+                <Input
+                  type="number"
+                  min="1"
+                  className="h-9 text-[13px] bg-card"
+                  value={mamin.jumlahPeserta}
+                  onChange={(e) =>
+                    setMamin({ ...mamin, jumlahPeserta: e.target.value })
+                  }
+                  placeholder="Contoh: 50"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Estimasi kuantitas porsi konsumsi.
+                </p>
               </div>
             </div>
           )}
 
           {jenisSpj === "OPERASIONAL" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start bg-slate-50 border border-slate-200 p-8 rounded-xl">
-              <div className="space-y-3">
-                <Label className="text-base font-semibold text-slate-900">Tanggal Pelaksanaan <span className="text-red-500">*</span></Label>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start bg-muted/30 border border-border/60 p-4 rounded-xl">
+              <div className="space-y-1.5">
+                <Label className="text-xs font-semibold">
+                  Tanggal Pelaksanaan <span className="text-destructive">*</span>
+                </Label>
                 <Input
                   type="date"
+                  className="h-9 text-[13px] bg-card"
                   value={tanggalPelaksanaan}
                   onChange={(e) => setTanggalPelaksanaan(e.target.value)}
-                  className="bg-white"
                 />
-                <p className="text-xs text-slate-500">Tanggal spesifik pelaksanaan kegiatan. Terhubung dengan dokumen SPJ.</p>
+                <p className="text-[11px] text-muted-foreground">
+                  Tanggal spesifik pelaksanaan kegiatan.
+                </p>
               </div>
             </div>
           )}
 
-          <div className="flex justify-between pt-4">
+          <div className="flex justify-between pt-3 border-t border-border/60">
             <Button variant="outline" onClick={() => setActiveTab("step-1")}>
-              <ArrowLeft className="w-4 h-4 mr-2" /> Kembali
+              <ArrowLeft className="size-3.5" />
+              Kembali
             </Button>
-            <Button 
-              onClick={() => setActiveTab(jenisSpj === "PERJADIN" ? "step-4" : "step-3")}
+            <Button
+              onClick={() =>
+                setActiveTab(jenisSpj === "PERJADIN" ? "step-4" : "step-3")
+              }
               disabled={
-                (jenisSpj === "PERJADIN" && (
-                  !perjadin.tempatBerangkat ||
-                  !perjadin.tempatTujuan ||
-                  !perjadin.tglBerangkat ||
-                  !perjadin.tglKembali ||
-                  perjadin.tglKembali < perjadin.tglBerangkat
-                )) ||
-                (jenisSpj === "MAKAN_MINUM" && (!mamin.vendorId || !mamin.jumlahPeserta)) ||
+                (jenisSpj === "PERJADIN" &&
+                  (!perjadin.tempatBerangkat ||
+                    !perjadin.tempatTujuan ||
+                    !perjadin.tglBerangkat ||
+                    !perjadin.tglKembali ||
+                    perjadin.tglKembali < perjadin.tglBerangkat)) ||
+                (jenisSpj === "MAKAN_MINUM" &&
+                  (!mamin.vendorId || !mamin.jumlahPeserta)) ||
                 (jenisSpj === "OPERASIONAL" && !tanggalPelaksanaan)
               }
             >
-              Selanjutnya <ArrowRight className="w-4 h-4 ml-2" />
+              Lanjut
+              <ArrowRight className="size-3.5" />
             </Button>
           </div>
-        </TabsContent>
+        </div>
+      )}
 
-        {/* STEP 3: RINCIAN PENGELUARAN */}
-        <TabsContent value="step-3" className="p-6 space-y-6">
-          <div className="flex items-center justify-between mb-4">
+      {/* STEP 3: RINCIAN PENGELUARAN */}
+      {activeTab === "step-3" && (
+        <div className="p-3.5 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-lg font-medium">Rincian Pengeluaran</h3>
-              <p className="text-sm text-slate-500">Masukkan detail kuitansi belanja.</p>
+              <h3 className="text-sm font-semibold text-foreground">Rincian Pengeluaran</h3>
+              <p className="text-xs text-muted-foreground">Masukkan detail kuitansi belanja.</p>
             </div>
-            <Button size="sm" onClick={addRincian} variant="secondary"><Plus className="w-4 h-4 mr-2"/> Tambah Item</Button>
+            <Button size="sm" onClick={addRincian} variant="secondary">
+              <Plus className="size-3.5" />
+              Tambah
+            </Button>
           </div>
 
-          <div className="border rounded-md overflow-x-auto">
-            <Table>
-              <TableHeader className="bg-slate-50">
-                <TableRow>
-                  <TableHead className="w-[300px]">Uraian</TableHead>
-                  <TableHead className="w-[200px]">Harga Satuan</TableHead>
-                  <TableHead className="w-[100px]">Qty</TableHead>
-                  <TableHead className="w-[120px]">Satuan</TableHead>
-                  <TableHead className="w-[200px]">Total</TableHead>
-                  <TableHead className="w-[60px] text-center">Aksi</TableHead>
+          {/* Desktop: Fixed Anti-Melar Table */}
+          <div className="hidden md:block border border-border/60 rounded-lg overflow-hidden">
+            <Table className="table-fixed w-full">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Uraian</TableHead>
+                  <TableHead className="w-36">Harga Satuan</TableHead>
+                  <TableHead className="w-20">Qty</TableHead>
+                  <TableHead className="w-24">Satuan</TableHead>
+                  <TableHead className="w-36">Total</TableHead>
+                  <TableHead className="w-11 text-center"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {rincian.map((item, idx) => (
                   <TableRow key={item.id}>
                     <TableCell className="p-2">
-                      <Input value={item.uraian} onChange={(e) => updateRincian(idx, "uraian", e.target.value)} placeholder="Tiket pesawat / Nasi Kotak..." />
+                      <Input
+                        className="h-8 text-xs"
+                        value={item.uraian}
+                        onChange={(e) => updateRincian(idx, "uraian", e.target.value)}
+                        placeholder="Tiket pesawat / Nasi Kotak..."
+                      />
                     </TableCell>
                     <TableCell className="p-2">
-                      <CurrencyInput value={item.hargaSatuan} onChange={(v) => updateRincian(idx, "hargaSatuan", v)} />
+                      <CurrencyInput
+                        value={item.hargaSatuan}
+                        onChange={(v) => updateRincian(idx, "hargaSatuan", v)}
+                      />
                     </TableCell>
                     <TableCell className="p-2">
-                      <Input type="number" min="1" value={item.qty} onChange={(e) => updateRincian(idx, "qty", e.target.value)} />
+                      <Input
+                        type="number"
+                        min="1"
+                        className="h-8 text-xs tabular-nums"
+                        value={item.qty}
+                        onChange={(e) => updateRincian(idx, "qty", e.target.value)}
+                      />
                     </TableCell>
                     <TableCell className="p-2">
-                      <Input value={item.satuan} onChange={(e) => updateRincian(idx, "satuan", e.target.value)} placeholder="Ekor, Dus, dll" />
+                      <Input
+                        className="h-8 text-xs"
+                        value={item.satuan}
+                        onChange={(e) => updateRincian(idx, "satuan", e.target.value)}
+                        placeholder="Dus, Kali"
+                      />
                     </TableCell>
                     <TableCell className="p-2">
-                      <CurrencyInput value={item.total} onChange={(v) => updateRincian(idx, "total", v)} disabled className="bg-slate-50 text-slate-500 font-bold" />
+                      <CurrencyInput
+                        value={item.total}
+                        onChange={(v) => updateRincian(idx, "total", v)}
+                        disabled
+                        className="bg-muted/50 text-muted-foreground font-semibold tabular-nums"
+                      />
                     </TableCell>
                     <TableCell className="p-2 text-center">
-                      <Button variant="ghost" size="icon" onClick={() => removeRincian(idx)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
-                        <Trash2 className="w-4 h-4" />
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => removeRincian(idx)}
+                        aria-label="Hapus item"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="size-3.5" />
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -522,106 +692,225 @@ export default function SpjWizard({ pegawais, vendors, tahunAnggarans, teams = [
               </TableBody>
             </Table>
           </div>
-          
-          <div className="flex flex-col items-end gap-1 pt-4 border-t border-slate-100">
-            <span className="text-sm text-slate-500 font-medium">Grand Total</span>
-            <span className={`text-2xl font-bold ${!isValidSaldo ? 'text-red-600' : 'text-slate-900'}`}>
+
+          {/* Mobile: Compact Item Cards */}
+          <div className="md:hidden space-y-2.5">
+            {rincian.map((item, idx) => (
+              <div
+                key={item.id}
+                className="p-3 rounded-lg bg-muted/30 border border-border/60 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
+                    Item #{idx + 1}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    onClick={() => removeRincian(idx)}
+                    aria-label="Hapus item"
+                    className="text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="size-3.5" />
+                  </Button>
+                </div>
+                <Input
+                  className="h-8 text-xs bg-card"
+                  value={item.uraian}
+                  onChange={(e) => updateRincian(idx, "uraian", e.target.value)}
+                  placeholder="Uraian belanja..."
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label className="text-[11px] text-muted-foreground">Harga Satuan</Label>
+                    <CurrencyInput
+                      value={item.hargaSatuan}
+                      onChange={(v) => updateRincian(idx, "hargaSatuan", v)}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <div className="space-y-1">
+                      <Label className="text-[11px] text-muted-foreground">Qty</Label>
+                      <Input
+                        type="number"
+                        min="1"
+                        className="h-9 text-xs bg-card tabular-nums"
+                        value={item.qty}
+                        onChange={(e) => updateRincian(idx, "qty", e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[11px] text-muted-foreground">Satuan</Label>
+                      <Input
+                        className="h-9 text-xs bg-card"
+                        value={item.satuan}
+                        onChange={(e) => updateRincian(idx, "satuan", e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-1 border-t border-border/50 text-xs">
+                  <span className="text-muted-foreground">Subtotal</span>
+                  <span className="font-bold text-foreground tabular-nums">
+                    Rp {new Intl.NumberFormat("id-ID").format(Number(item.total || 0))}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex flex-col items-end gap-1 pt-3 border-t border-border/60">
+            <span className="text-xs text-muted-foreground font-medium">Grand Total</span>
+            <span
+              className={cn(
+                "text-xl font-bold tabular-nums",
+                !isValidSaldo ? "text-destructive" : "text-foreground"
+              )}
+            >
               Rp {new Intl.NumberFormat("id-ID").format(Number(totalPengeluaran))}
             </span>
             {!isValidSaldo && (
-              <span className="text-xs text-red-600 font-medium bg-red-50 px-2 py-1 rounded">
-                Peringatan: Total pengeluaran melebihi sisa saldo pagu anggaran!
+              <span className="text-[11px] text-destructive font-medium bg-destructive/10 px-2 py-0.5 rounded">
+                Total pengeluaran melebihi sisa saldo pagu anggaran!
               </span>
             )}
           </div>
 
           {errorMsg && jenisSpj === "MAKAN_MINUM" && (
-            <div className="mt-4 p-4 bg-red-50 text-red-700 rounded-md text-sm border border-red-200">
+            <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-xs border border-destructive/20">
               {errorMsg}
             </div>
           )}
-          <div className="flex justify-between pt-4">
+
+          <div className="flex justify-between pt-3 border-t border-border/60">
             <Button variant="outline" onClick={() => setActiveTab("step-2")}>
-              <ArrowLeft className="w-4 h-4 mr-2" /> Kembali
+              <ArrowLeft className="size-3.5" />
+              Kembali
             </Button>
             {jenisSpj === "MAKAN_MINUM" ? (
-              <Button onClick={handleSubmit} disabled={loading || !isValidSaldo || !kodeRekeningId || !tanggalSpj} className="bg-primary text-white">
-                {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />} 
-                Simpan & Rekam SPJ
+              <Button
+                onClick={handleSubmit}
+                disabled={loading || !isValidSaldo || !kodeRekeningId || !tanggalSpj}
+              >
+                {loading ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="size-3.5" />
+                )}
+                Simpan SPJ
               </Button>
             ) : (
               <Button onClick={() => setActiveTab("step-4")}>
-                Selanjutnya <ArrowRight className="w-4 h-4 ml-2" />
+                Lanjut
+                <ArrowRight className="size-3.5" />
               </Button>
             )}
           </div>
-        </TabsContent>
+        </div>
+      )}
 
-        {/* STEP 4: ROSTER & FINAL */}
-        <TabsContent value="step-4" className="p-6 space-y-6">
-          
-          <div className="flex items-center justify-between mb-4">
+      {/* STEP 4: ROSTER & FINAL */}
+      {activeTab === "step-4" && (
+        <div className="p-3.5 sm:p-5 space-y-4">
+          <div className="flex items-center justify-between gap-2">
             <div>
-              <h3 className="text-lg font-medium">Personil Terlibat (Opsional)</h3>
-              <p className="text-sm text-slate-500">Pilih pegawai yang melakukan perjalanan atau menerima honor.</p>
+              <h3 className="text-sm font-semibold text-foreground">
+                Personil Terlibat (Opsional)
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                Pilih pegawai yang melakukan perjalanan atau menerima honor.
+              </p>
             </div>
-            <Button size="sm" onClick={addRoster} variant="secondary"><Plus className="w-4 h-4 mr-2"/> Tambah Personil</Button>
+            <Button size="sm" onClick={addRoster} variant="secondary">
+              <Plus className="size-3.5" />
+              Tambah
+            </Button>
           </div>
 
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {roster.map((item, idx) => (
-              <div key={item.id} className="flex gap-4 items-center bg-slate-50 p-4 rounded-md border border-slate-100">
-                <div className="flex-1 space-y-2">
-                  <Label>Nama Pegawai</Label>
-                  <Combobox 
-                    options={pegawaiOptions} 
-                    value={item.pegawaiId} 
+              <div
+                key={item.id}
+                className="flex flex-col sm:flex-row gap-3 sm:items-end bg-muted/30 p-3 rounded-lg border border-border/60"
+              >
+                <div className="flex-1 space-y-1.5">
+                  <Label className="text-xs font-medium">Nama Pegawai</Label>
+                  <Combobox
+                    options={pegawaiOptions}
+                    value={item.pegawaiId}
                     onChange={(v) => updateRoster(idx, "pegawaiId", v)}
-                    className="bg-white"
+                    className="bg-card"
                   />
                 </div>
-                <div className="w-48 space-y-2">
-                  <Label>Peran</Label>
-                  <select 
-                    className="flex h-10 w-full items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-slate-950"
-                    value={item.role}
-                    onChange={(e) => updateRoster(idx, "role", e.target.value)}
+                <div className="flex items-end gap-2">
+                  <div className="flex-1 sm:w-44 space-y-1.5">
+                    <Label className="text-xs font-medium">Peran</Label>
+                    <select
+                      className={selectClass}
+                      value={item.role}
+                      onChange={(e) => updateRoster(idx, "role", e.target.value)}
+                    >
+                      <option value="PENGIKUT">Pengikut</option>
+                      <option value="KEPALA_JALAN">Kepala Jalan</option>
+                    </select>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => removeRoster(idx)}
+                    aria-label="Hapus personil"
+                    className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
                   >
-                    <option value="PENGIKUT">Pengikut</option>
-                    <option value="KEPALA_JALAN">Kepala Jalan</option>
-                  </select>
-                </div>
-                <div className="pt-6">
-                  <Button variant="ghost" size="icon" onClick={() => removeRoster(idx)} className="text-red-500 hover:text-red-700 hover:bg-red-50">
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="size-4" />
                   </Button>
                 </div>
               </div>
             ))}
             {roster.length === 0 && (
-              <div className="text-center py-6 text-slate-500 border border-dashed rounded-md bg-slate-50">
-                Belum ada personil yang ditambahkan.
-              </div>
+              <EmptyState
+                icon={<Users />}
+                title="Belum ada personil"
+                description="Tambahkan pegawai yang terlibat jika diperlukan."
+                className="py-6 border border-dashed border-border/70 rounded-lg bg-muted/20"
+              />
             )}
           </div>
 
           {errorMsg && (
-            <div className="p-4 bg-red-50 text-red-700 rounded-md text-sm border border-red-200">
+            <div className="p-3 bg-destructive/10 text-destructive rounded-lg text-xs border border-destructive/20">
               {errorMsg}
             </div>
           )}
 
-          <div className="flex justify-between pt-8 border-t">
-            <Button variant="outline" onClick={() => setActiveTab(jenisSpj === "PERJADIN" || jenisSpj === "HONORARIUM" ? "step-2" : "step-3")} disabled={loading}>
-              <ArrowLeft className="w-4 h-4 mr-2" /> Kembali
+          <div className="flex justify-between pt-3 border-t border-border/60">
+            <Button
+              variant="outline"
+              onClick={() =>
+                setActiveTab(
+                  jenisSpj === "PERJADIN" || jenisSpj === "HONORARIUM"
+                    ? "step-2"
+                    : "step-3"
+                )
+              }
+              disabled={loading}
+            >
+              <ArrowLeft className="size-3.5" />
+              Kembali
             </Button>
-            <Button onClick={handleSubmit} disabled={loading || !isValidSaldo || !kodeRekeningId || !tanggalSpj} className="bg-primary text-white">
-              {loading ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <CheckCircle2 className="w-4 h-4 mr-2" />} 
-              Simpan & Rekam SPJ
+            <Button
+              onClick={handleSubmit}
+              disabled={loading || !isValidSaldo || !kodeRekeningId || !tanggalSpj}
+            >
+              {loading ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <CheckCircle2 className="size-3.5" />
+              )}
+              Simpan SPJ
             </Button>
           </div>
-        </TabsContent>
-      </Tabs>
-    </Card>
+        </div>
+      )}
+    </SectionCard>
   );
 }

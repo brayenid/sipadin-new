@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 import PegawaiExcelActions from "./PegawaiExcelActions";
 import ExcelColumnFilter, { FilterOption } from "./ExcelColumnFilter";
+import { SectionCard } from "@/components/shared";
 
 type Pegawai = {
   id: string;
@@ -377,51 +378,47 @@ export default function PegawaiList({
           )}
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-          {isSuperAdmin && <PegawaiExcelActions data={data} />}
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+          {isSuperAdmin && <PegawaiExcelActions data={data} onAddRow={addBulkRow} />}
           {isSuperAdmin && (
-            <div className="hidden lg:flex gap-2">
-              <Button onClick={addBulkRow} size="sm" variant="outline" className="text-xs bg-white shadow-2xs">
-                <Plus className="w-4 h-4 mr-1.5 text-indigo-600" /> Tambah Baris
-              </Button>
-              <Button
-                onClick={saveBulk}
-                size="sm"
-                disabled={bulkLoading || totalChanges === 0}
-                className="text-xs bg-indigo-600 hover:bg-indigo-700 font-bold shadow-xs text-white"
-              >
-                {bulkLoading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
-                Simpan Perubahan
-              </Button>
-            </div>
+            <Button
+              onClick={saveBulk}
+              disabled={bulkLoading || totalChanges === 0}
+              className="hidden lg:inline-flex shadow-none"
+            >
+              {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              Simpan
+            </Button>
           )}
         </div>
       </div>
 
       {/* Tabel Utama Pegawai */}
-      <Card className="p-0 gap-0 overflow-hidden bg-white border-slate-200/60 shadow-[0_2px_8px_-3px_rgba(0,0,0,0.04)] rounded-xl">
-        <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between pt-4 pb-3 px-4 sm:px-6 bg-slate-50/50 border-b border-slate-100 gap-3">
-          <div className="flex items-center gap-2 sm:gap-4 w-full sm:w-auto flex-wrap">
-            <CardTitle className="text-base font-bold text-slate-800 flex items-center gap-2">
-              <Users className="w-4 h-4 text-indigo-600" />
-              Data Pegawai ({displayedData.length}
-              {displayedData.length !== bulkData.length ? ` dari ${bulkData.length}` : ""})
-              {isPending && <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />}
-            </CardTitle>
+      <SectionCard
+        noPadding
+        title={
+          <span className="inline-flex items-center gap-2 flex-wrap">
+            <span>Data Pegawai</span>
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">
+              {displayedData.length}
+              {displayedData.length !== bulkData.length ? ` / ${bulkData.length}` : ""}
+            </span>
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin text-primary" />}
             {activeFiltersCount > 0 && (
-              <Badge variant="outline" className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[11px] font-semibold">
+              <Badge variant="outline" className="bg-slate-50 text-slate-700 text-[11px] font-medium">
                 {activeFiltersCount} filter aktif
               </Badge>
             )}
             {totalChanges > 0 && (
-              <Badge variant="secondary" className="bg-amber-100 text-amber-800 border-amber-200 flex items-center text-[11px]">
+              <Badge variant="secondary" className="bg-amber-50 text-amber-800 border-amber-200/80 flex items-center text-[11px] tabular-nums">
                 <AlertCircle className="w-3 h-3 mr-1" />
-                {totalChanges} perubahan belum disimpan
+                {totalChanges} belum disimpan
               </Badge>
             )}
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+          </span>
+        }
+      >
+        <div>
           <div className="overflow-x-auto relative">
             {isPending && (
               <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] flex items-center justify-center z-10">
@@ -705,19 +702,19 @@ export default function PegawaiList({
               <p className="text-xs text-slate-400 font-medium">Semua data pegawai ({bulkData.length}) telah dimuat</p>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {/* Mobile Bottom Action Bar (3-button standard) */}
       {isSuperAdmin && (
         <MobileBottomNav
           primaryAction={
             <Button
-              className="w-full h-10 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm"
+              className="w-full h-10 font-semibold text-xs shadow-none"
               onClick={saveBulk}
               disabled={bulkLoading || totalChanges === 0}
             >
-              {bulkLoading ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Save className="w-4 h-4 mr-1.5" />}
+              {bulkLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
               Simpan {totalChanges > 0 ? `(${totalChanges})` : ""}
             </Button>
           }
@@ -726,14 +723,15 @@ export default function PegawaiList({
             description: "Tambahkan baris pegawai baru ke dalam daftar",
             children: (close) => (
               <Button
-                className="w-full text-xs font-semibold"
+                className="w-full text-xs font-semibold shadow-none"
                 variant="outline"
                 onClick={() => {
                   close();
                   addBulkRow();
                 }}
               >
-                <Plus className="w-4 h-4 mr-1.5 text-indigo-600" /> Tambah Baris Pegawai
+                <Plus className="w-4 h-4" />
+                Tambah Baris Pegawai
               </Button>
             ),
           }}

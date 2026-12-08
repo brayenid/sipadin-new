@@ -3,17 +3,10 @@
 import { useState } from "react";
 import * as XLSX from "xlsx";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Download, Upload, FileSpreadsheet, Loader2, AlertCircle } from "lucide-react";
+import { Download, Upload, FileSpreadsheet, Loader2, AlertCircle, Plus, SlidersHorizontal } from "lucide-react";
 import { importPegawaiExcel } from "@/app/actions/pegawai";
+import { DropdownButton, BaseModal } from "@/components/shared";
 import { toast } from "sonner";
 
 type Pegawai = {
@@ -27,7 +20,13 @@ type Pegawai = {
   eselon: string | null;
 };
 
-export default function PegawaiExcelActions({ data }: { data: Pegawai[] }) {
+export default function PegawaiExcelActions({
+  data,
+  onAddRow,
+}: {
+  data: Pegawai[];
+  onAddRow?: () => void;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -193,82 +192,134 @@ export default function PegawaiExcelActions({ data }: { data: Pegawai[] }) {
     }
   };
 
+  const dropdownItems = [
+    ...(onAddRow
+      ? [
+          {
+            label: "Tambah Baris",
+            icon: <Plus className="w-3.5 h-3.5" />,
+            onClick: onAddRow,
+          },
+        ]
+      : []),
+    {
+      label: "Import Excel",
+      icon: <Upload className="w-3.5 h-3.5" />,
+      onClick: () => setIsOpen(true),
+      separatorBefore: Boolean(onAddRow),
+    },
+    {
+      label: "Export Excel",
+      icon: <FileSpreadsheet className="w-3.5 h-3.5" />,
+      onClick: handleExport,
+    },
+    {
+      label: "Unduh Template",
+      icon: <Download className="w-3.5 h-3.5" />,
+      onClick: handleDownloadTemplate,
+    },
+  ];
+
   return (
-    <div className="flex gap-2">
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogTrigger render={<Button variant="outline" size="sm" className="bg-white" />}>
-          <Upload className="w-4 h-4 mr-2" /> Import
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Import Data Pegawai dari Excel</DialogTitle>
-            <DialogDescription>
-              Pastikan format file Anda sesuai dengan template yang disediakan.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="relative w-full rounded-lg border px-4 py-3 text-sm [&>svg+div]:translate-y-[-3px] [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg]:text-foreground [&>svg~*]:pl-7 bg-indigo-50/50 text-indigo-900 border-indigo-100">
-            <AlertCircle className="h-4 w-4 text-indigo-600" />
-            <h5 className="mb-1 font-medium leading-none tracking-tight text-indigo-800">Resolusi Konflik NIP</h5>
-            <div className="text-sm [&_p]:leading-relaxed text-indigo-700/80 mt-1">
-              Jika <strong>NIP</strong> yang di-upload sudah ada di sistem, maka data lama akan <strong>ditimpa/diperbarui</strong> dengan data dari Excel ini.
-            </div>
-          </div>
+    <>
+      <DropdownButton
+        label="Opsi"
+        icon={<SlidersHorizontal className="w-4 h-4" />}
+        items={dropdownItems}
+        variant="outline"
+      />
 
-          <div className="space-y-4 my-2">
-            <div className="p-4 border rounded-lg bg-slate-50 flex flex-col items-center justify-center gap-2">
-              <FileSpreadsheet className="w-8 h-8 text-green-600" />
-              <p className="text-sm text-center text-slate-600">
-                Belum punya formatnya? Unduh template Excel di bawah ini.
-              </p>
-              <Button type="button" variant="secondary" size="sm" onClick={handleDownloadTemplate}>
-                <Download className="w-4 h-4 mr-2" /> Unduh Template Excel
-              </Button>
-            </div>
-
-            <div className="space-y-2">
-              <Input
-                type="file"
-                accept=".xlsx, .xls"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                disabled={loading}
-              />
-            </div>
-
-            {progress && (
-              <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-lg space-y-2">
-                <div className="flex justify-between text-xs font-semibold text-indigo-900">
-                  <span>Mengimpor batch {progress.batch} dari {progress.totalBatches}...</span>
-                  <span>{Math.round((progress.current / progress.total) * 100)}%</span>
-                </div>
-                <div className="w-full h-2 bg-indigo-200/60 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-indigo-600 transition-all duration-300 rounded-full"
-                    style={{ width: `${(progress.current / progress.total) * 100}%` }}
-                  />
-                </div>
-                <p className="text-[11px] text-indigo-700 text-center">
-                  Memproses {progress.current.toLocaleString("id-ID")} dari {progress.total.toLocaleString("id-ID")} data pegawai
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={() => setIsOpen(false)} disabled={loading}>
+      <BaseModal
+        open={isOpen}
+        onOpenChange={setIsOpen}
+        title="Import Data Pegawai"
+        description="Pastikan format file Excel Anda sesuai dengan template yang disediakan."
+        size="md"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setIsOpen(false)}
+              disabled={loading}
+              className="shadow-none"
+            >
               Batal
             </Button>
-            <Button onClick={handleImport} disabled={!file || loading}>
-              {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+            <Button
+              type="button"
+              onClick={handleImport}
+              disabled={!file || loading}
+              className="shadow-none"
+            >
+              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               {loading ? "Mengimpor..." : "Mulai Import"}
             </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <div className="rounded-lg bg-slate-50 p-3.5 text-xs text-slate-600 flex items-start gap-2.5">
+            <AlertCircle className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-slate-900">Resolusi Konflik NIP</p>
+              <p className="mt-0.5 leading-relaxed">
+                Jika <strong>NIP</strong> sudah ada di sistem, data lama akan{" "}
+                <strong>diperbarui</strong> dengan data dari file Excel ini.
+              </p>
+            </div>
           </div>
-        </DialogContent>
-      </Dialog>
 
-      <Button variant="outline" size="sm" className="bg-white" onClick={handleExport}>
-        <FileSpreadsheet className="w-4 h-4 mr-2 text-green-600" /> Export
-      </Button>
-    </div>
+          <div className="p-4 rounded-lg bg-slate-50 flex flex-col items-center justify-center gap-2 text-center">
+            <FileSpreadsheet className="w-7 h-7 text-slate-500" />
+            <p className="text-xs text-slate-600">
+              Belum punya formatnya? Unduh template Excel terlebih dahulu.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleDownloadTemplate}
+              className="shadow-none"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Unduh Template
+            </Button>
+          </div>
+
+          <div className="space-y-1.5">
+            <Input
+              type="file"
+              accept=".xlsx, .xls"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              disabled={loading}
+            />
+          </div>
+
+          {progress && (
+            <div className="p-3 bg-slate-50 rounded-lg space-y-2">
+              <div className="flex justify-between text-xs font-semibold text-slate-900">
+                <span>
+                  Batch {progress.batch} dari {progress.totalBatches}...
+                </span>
+                <span className="tabular-nums">
+                  {Math.round((progress.current / progress.total) * 100)}%
+                </span>
+              </div>
+              <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all duration-300 rounded-full"
+                  style={{ width: `${(progress.current / progress.total) * 100}%` }}
+                />
+              </div>
+              <p className="text-[11px] text-slate-500 text-center tabular-nums">
+                Memproses {progress.current.toLocaleString("id-ID")} dari{" "}
+                {progress.total.toLocaleString("id-ID")} data
+              </p>
+            </div>
+          )}
+        </div>
+      </BaseModal>
+    </>
   );
 }
