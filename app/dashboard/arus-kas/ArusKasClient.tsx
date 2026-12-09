@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { Combobox } from "@/components/ui/combobox";
 import { BaseModal, SummaryCard, SummaryGrid } from "@/components/shared";
+import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 import {
   createArusKasTransaksi,
   createBukuKas,
@@ -706,7 +707,7 @@ export default function ArusKasClient({
 
   return (
     <div className="w-full space-y-4 pb-16">
-      {/* 1. KPI SUMMARY GRID (REUSABLE SummaryGrid — HORIZONTAL SCROLL DI MOBILE) */}
+      {/* 1. KPI SUMMARY GRID (REUSABLE SummaryGrid, HORIZONTAL SCROLL DI MOBILE) */}
       <SummaryGrid columns={4}>
         <SummaryCard
           title="Total Saldo"
@@ -1523,6 +1524,87 @@ export default function ArusKasClient({
           </div>
         )}
       </BaseModal>
+
+      <MobileBottomNav
+        primaryAction={
+          <Button
+            type="button"
+            onClick={() => openCreateModal("KELUAR")}
+            className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-sm"
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            Catat Transaksi
+          </Button>
+        }
+        secondaryDrawer={{
+          title: "Opsi Arus Kas",
+          description: "Aksi cepat pindah saldo, edit detail kas, atau ekspor Excel",
+          children: (close) => (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  openCreateModal("PINDAH");
+                }}
+                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Pindah Saldo</p>
+                    <p className="text-[11px] text-slate-500">Mutasi antara Tunai dan Non-Tunai</p>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  setEditNamaInput(activeBuku?.nama || "");
+                  setEditPjInput(activeBuku?.penanggungJawab || "");
+                  setSaldoTunaiInput(activeBuku?.saldoAwalTunai || 0);
+                  setSaldoNonTunaiInput(activeBuku?.saldoAwalNonTunai || 0);
+                  setSaldoAwalModalOpen(true);
+                }}
+                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+                    <Pencil className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Edit Detail Kas</p>
+                    <p className="text-[11px] text-slate-500">Ubah nama, penanggung jawab, atau saldo awal</p>
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  close();
+                  handleExportXlsx();
+                }}
+                className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 border border-transparent hover:border-slate-100 transition-colors text-left"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                    <Download className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">Ekspor Excel (.xlsx)</p>
+                    <p className="text-[11px] text-slate-500">Unduh seluruh catatan arus kas ini</p>
+                  </div>
+                </div>
+              </button>
+            </>
+          ),
+        }}
+      />
     </div>
   );
 }

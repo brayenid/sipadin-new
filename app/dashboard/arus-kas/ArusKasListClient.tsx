@@ -33,6 +33,7 @@ import {
   SectionCard,
   StatusBadge,
 } from "@/components/shared";
+import MobileBottomNav from "@/components/dashboard/MobileBottomNav";
 import { createBukuKas, deleteBukuKas } from "@/app/actions/arus-kas";
 
 export type BukuKasListItem = {
@@ -230,7 +231,7 @@ export default function ArusKasListClient({
         {filteredList.length === 0 ? (
           <EmptyState
             title="Belum ada data Arus Kas"
-            description="Buat buku arus kas baru — bisa dikaitkan ke SPJ yang ada atau dibuat mandiri."
+            description="Buat buku arus kas baru, bisa dikaitkan ke SPJ yang ada atau dibuat mandiri."
             action={
               <Button size="sm" onClick={handleOpenCreate}>
                 <Plus className="size-4 mr-1" />
@@ -489,7 +490,7 @@ export default function ArusKasListClient({
                     </p>
                   ) : (
                     <p className="text-slate-700">
-                      Belum ada catatan uang muka — nilai Total SPJ dapat dimuat sebagai dana awal.
+                      Belum ada catatan uang muka, nilai Total SPJ dapat dimuat sebagai dana awal.
                     </p>
                   )}
                   <label className="flex items-center gap-2 pt-1 text-slate-700 cursor-pointer">
@@ -550,6 +551,19 @@ export default function ArusKasListClient({
           </div>
         </form>
       </BaseModal>
+
+      <MobileBottomNav
+        primaryAction={
+          <Button
+            type="button"
+            onClick={handleOpenCreate}
+            className="w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs shadow-sm"
+          >
+            <Plus className="w-4 h-4 mr-1.5" />
+            Buat Arus Kas
+          </Button>
+        }
+      />
     </>
   );
 }
