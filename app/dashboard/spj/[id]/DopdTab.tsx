@@ -786,6 +786,52 @@ export default function DopdTab({ spj, pegawaiList = [], onDirtyChange }: { spj:
         spjId={spj.id}
         docKey="dopd"
         initialConfig={spj.metaDokumen?.dopd || spj.metaDokumen?.dopdConfig}
+        onDownloadWord={async (config) => {
+          const { downloadDopdDocx } = await import("@/lib/word/export-dopd-docx");
+          const kpa = pegawaiList.find((p) => p.id === dopdMeta.kpaId);
+          const bpp = pegawaiList.find((p) => p.id === dopdMeta.bppId);
+          const sortedRoster = [...rosterList]
+            .sort((a: any, b: any) =>
+              a.role === "KEPALA_JALAN" ? -1 : b.role === "KEPALA_JALAN" ? 1 : 0
+            )
+            .map((r: any) => ({
+              id: r.id,
+              nama: r.nama,
+              nip: r.nip,
+              jabatan: r.jabatan,
+              pangkat: r.pangkat,
+              golongan: r.golongan,
+            }));
+          await downloadDopdDocx({
+            judul:
+              versi === "PANJAR"
+                ? "DAFTAR ONGKOS PERJALANAN DINAS (PENGAJUAN)"
+                : "DAFTAR ONGKOS PERJALANAN DINAS",
+            pejabatLabel: dopdMeta.pejabatMemberiPerintahLabel || "-",
+            tingkatLabel: "Perjalanan Dinas Dalam Daerah",
+            kotaTandaTangan: config.content?.kotaTandaTangan || dopdMeta.kotaTandaTangan || "Sendawar",
+            tanggal: spj.tanggalAwal || spj.tanggalSpj || new Date(),
+            roster: sortedRoster,
+            items: dopdItems.map((item) => ({
+              rosterItemId: item.spjRosterItemId,
+              kategori: item.kategori,
+              uraian: item.uraian,
+              hargaSatuan: parseInt(item.hargaSatuan) || 0,
+              total: parseInt(calculateItemTotal(item).toString()) || 0,
+              factors: item.faktorPengali.map((f: any) => ({
+                label: f.label,
+                qty: parseInt(f.value) || 1,
+              })),
+            })),
+            kpaNama: config.content?.kpaNamaOverride || kpa?.nama || "-",
+            kpaNip: config.content?.kpaNipOverride || kpa?.nip || "",
+            kpaJabatan: kpa?.jabatan || "Kuasa Pengguna Anggaran",
+            bppNama: config.content?.bppNamaOverride || bpp?.nama || "-",
+            bppNip: config.content?.bppNipOverride || bpp?.nip || "",
+            bppJabatan: bpp?.jabatan || "Bendahara Pengeluaran Pembantu",
+            fontSizePt: config.styles?.fontSize,
+          });
+        }}
         fields={[
           { key: 'kotaTandaTangan', label: 'Kota Tanda Tangan', type: 'text' },
           { key: 'kpaNamaOverride', label: 'Override Nama KPA', type: 'text', placeholder: 'Menimpa data otomatis' },

@@ -482,6 +482,30 @@ export default function TelaahanTab({ spj, pegawaiList, onDirtyChange }: { spj: 
         spjId={spj.id}
         docKey="telaahanStaf"
         initialConfig={meta.telaahanStaf}
+        onDownloadWord={async (config) => {
+          const { downloadTelaahanDocx } = await import("@/lib/word/export-telaahan-docx");
+          const signer = getSignerData();
+          await downloadTelaahanDocx({
+            nomor: `${form.nomorPrefix || ""}${form.nomorTengah ? form.nomorTengah : "           "}${form.nomorSuffix || ""}`,
+            tanggal: form.tanggal ? new Date(form.tanggal) : new Date(),
+            kepada: config.content?.kepada || form.kepada || "-",
+            dari: config.content?.dariOverride || signer?.jabatan || "-",
+            sifat: form.sifat || "Penting",
+            lampiran: form.lampiran || "-",
+            perihal: config.content?.perihal || form.perihal || spj.perihal || "-",
+            dasar: config.content?.dasar || form.dasar || "-",
+            praAnggapan: form.praAnggapan || "-",
+            fakta: form.fakta || "-",
+            analisis: config.content?.analisis || form.analisis || "-",
+            kesimpulan: config.content?.kesimpulan || form.kesimpulan || "-",
+            saran: config.content?.saran || form.saran || "-",
+            signerNama: config.content?.namaOverride || signer?.nama || "-",
+            signerPangkat: config.content?.pangkatOverride || signer?.pangkat || "",
+            signerNip: config.content?.nipOverride || signer?.nip || "",
+            signerJabatan: config.content?.dariOverride || signer?.jabatan || "-",
+            fontSizePt: config.styles?.fontSize,
+          });
+        }}
         renderDocument={(config) => (
           <TelaahanStafPdf
             spj={{

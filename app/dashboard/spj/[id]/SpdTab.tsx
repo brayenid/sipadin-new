@@ -207,6 +207,57 @@ export default function SpdTab({ spj, pegawaiList }: { spj: any, pegawaiList: an
         spjId={spj.id}
         docKey="spdPdf"
         initialConfig={meta.spdPdf || meta.spdPdfConfig}
+        onDownloadWord={async (config) => {
+          const { downloadSpdDocx } = await import("@/lib/word/export-spd-docx");
+          const diffTime =
+            spj.perjadinDetail?.tglBerangkat && spj.perjadinDetail?.tglKembali
+              ? Math.abs(
+                  new Date(spj.perjadinDetail.tglKembali).getTime() -
+                    new Date(spj.perjadinDetail.tglBerangkat).getTime()
+                )
+              : 0;
+          const lamaHari =
+            spj.perjadinDetail?.lamaPerjalanan ||
+            (diffTime > 0 ? Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1 : 1);
+          const sortedRoster = [...(spj.roster || [])].sort((a: any, b: any) =>
+            a.role === "KEPALA_JALAN" ? -1 : b.role === "KEPALA_JALAN" ? 1 : 0
+          );
+          const utama = sortedRoster[0];
+          const pengikut = sortedRoster.slice(1).map((r: any) => ({
+            nama: r.nama,
+            nip: r.nip,
+            keterangan: r.jabatan,
+          }));
+          const pangkatGol = utama
+            ? [utama.pangkat, utama.golongan ? `(${utama.golongan})` : ""].filter(Boolean).join(" ")
+            : "-";
+          await downloadSpdDocx({
+            noSpd: `${form.nomorPrefix}${form.nomorTengah ? form.nomorTengah : "           "}${form.nomorSuffix}`,
+            tglSpd: form.tanggalSpd ? new Date(form.tanggalSpd) : new Date(),
+            kotaTandaTangan: "Sendawar",
+            ppkLabel: selectedPegawai?.jabatan || "Pejabat Pembuat Komitmen",
+            pegawaiNama: utama?.nama || "-",
+            pegawaiNip: utama?.nip || "",
+            pegawaiPangkatGol: pangkatGol,
+            pegawaiJabatan: utama?.jabatan || "-",
+            tingkatBiaya: config.content?.overrideTingkatBiaya || spj.perjadinDetail?.tingkatPerjadin || "-",
+            maksudDinas: config.content?.overrideMaksud || spj.perihal || "-",
+            alatAngkut: config.content?.overrideAlatAngkut || spj.perjadinDetail?.alatAngkut || "-",
+            tempatBerangkat: config.content?.overrideTempatBerangkat || spj.perjadinDetail?.tempatBerangkat || "Sendawar",
+            tempatTujuan: config.content?.overrideTujuan || spj.perjadinDetail?.tempatTujuan || "-",
+            lamaText: config.content?.overrideLamaText || `${lamaHari} hari`,
+            tglBerangkat: spj.perjadinDetail?.tglBerangkat || null,
+            tglKembali: spj.perjadinDetail?.tglKembali || null,
+            pengikut,
+            instansiPembebanan: config.content?.overrideBebanAnggaran || "DPA SKPD Bagian Organisasi",
+            akunPembebanan: config.content?.overrideAkunPembebanan || spj.kodeRekening?.kodeRekening || "-",
+            keteranganLain: config.content?.overrideKeteranganLain || "-",
+            signerNama: selectedPegawai?.nama || "-",
+            signerNip: selectedPegawai?.nip || "",
+            signerJabatan: selectedPegawai?.jabatan || "-",
+            fontSizePt: config.styles?.fontSize,
+          });
+        }}
         defaultStyles={{
           marginTop: 28,
           marginBottom: 32,

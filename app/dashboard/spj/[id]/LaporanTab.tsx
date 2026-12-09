@@ -547,6 +547,44 @@ export default function LaporanTab({ spj, pegawaiList, onDirtyChange }: { spj: a
         spjId={spj.id}
         docKey="laporanPdf"
         initialConfig={meta.laporanPdf}
+        onDownloadWord={async (config) => {
+          const { downloadLaporanDocx } = await import("@/lib/word/export-laporan-docx");
+          const fmtDate = (d?: string | Date | null) => {
+            if (!d) return "";
+            try {
+              return new Intl.DateTimeFormat("id-ID", {
+                day: "2-digit",
+                month: "long",
+                year: "numeric",
+              }).format(new Date(d));
+            } catch {
+              return "";
+            }
+          };
+          const fallbackWaktu =
+            spj.perjadinDetail?.tglBerangkat && spj.perjadinDetail?.tglKembali
+              ? `${fmtDate(spj.perjadinDetail.tglBerangkat)} s.d. ${fmtDate(spj.perjadinDetail.tglKembali)}`
+              : fmtDate(spj.tanggalSpj) || "-";
+          await downloadLaporanDocx({
+            perihal: config.content?.kegiatan || form.kegiatan || spj.perihal || "-",
+            dasarLaporan: config.content?.dasarLaporan || form.dasarLaporan || "-",
+            waktu: form.waktu?.trim() || fallbackWaktu,
+            lokasi: config.content?.lokasi || form.lokasi || "-",
+            tujuan: config.content?.tujuan || form.tujuan || "-",
+            hasilMode: form.hasilMode,
+            hasilPembuka: config.content?.hasilPembuka || form.hasilPembuka || "",
+            hasilPoin: form.hasilMode === "POINTS" ? hasilPoin : [],
+            hasilNarasi: config.content?.hasilNarasi || form.hasilNarasi || "",
+            signerNama: config.content?.signerNama || selectedPegawai?.nama || "",
+            signerNip: config.content?.signerNip || selectedPegawai?.nip || "",
+            signerJabatan:
+              config.content?.signerJabatanTampil ||
+              form.jabatanTampil ||
+              selectedPegawai?.jabatan ||
+              "",
+            fontSizePt: config.styles?.fontSize,
+          });
+        }}
         fields={[
           { key: 'dasarLaporan', label: 'Dasar Laporan', type: 'text' },
           { key: 'kegiatan', label: 'Kegiatan Yang Dilakukan', type: 'text' },

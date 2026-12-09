@@ -209,6 +209,45 @@ export default function SuratTugasTab({ spj, pegawaiList }: { spj: any, pegawaiL
         spjId={spj.id}
         docKey="suratTugasPdf"
         initialConfig={meta.suratTugasPdf || meta.suratTugasPdfConfig}
+        onDownloadWord={async (config) => {
+          const { downloadSuratTugasDocx } = await import("@/lib/word/export-surat-tugas-docx");
+          const diffTime =
+            spj.perjadinDetail?.tglBerangkat && spj.perjadinDetail?.tglKembali
+              ? Math.abs(
+                  new Date(spj.perjadinDetail.tglKembali).getTime() -
+                    new Date(spj.perjadinDetail.tglBerangkat).getTime()
+                )
+              : 0;
+          const lamaHari =
+            spj.perjadinDetail?.lamaPerjalanan ||
+            (diffTime > 0 ? Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1 : 1);
+          await downloadSuratTugasDocx({
+            nomor: `${form.nomorPrefix}${form.nomorTengah ? form.nomorTengah : "           "}${form.nomorSuffix}`,
+            tanggalSurat: form.tanggalSurat ? new Date(form.tanggalSurat) : new Date(),
+            kotaTandaTangan: "Sendawar",
+            untuk: config.content?.overrideUntuk || spj.perihal || "-",
+            tujuan: config.content?.overrideTujuan || spj.perjadinDetail?.tempatTujuan || "-",
+            lamaText: config.content?.overrideLamaText || `${lamaHari} hari`,
+            tglBerangkat: spj.perjadinDetail?.tglBerangkat || null,
+            tglKembali: spj.perjadinDetail?.tglKembali || null,
+            alatAngkut: spj.perjadinDetail?.alatAngkut || "-",
+            bebanAnggaran: config.content?.overrideBebanAnggaran || "DPA SKPD Bagian Organisasi",
+            roster: (spj.roster || []).map((r: any) => ({
+              nama: r.nama,
+              nip: r.nip,
+              jabatan: r.jabatan,
+              pangkat: r.pangkat,
+              golongan: r.golongan,
+            })),
+            signerNama: selectedPegawai?.nama || "-",
+            signerNip: selectedPegawai?.nip || "",
+            signerJabatan: selectedPegawai?.jabatan || "-",
+            signerPangkatGolongan:
+              (selectedPegawai?.pangkat || "") +
+              (selectedPegawai?.golongan ? ` (${selectedPegawai.golongan})` : ""),
+            fontSizePt: config.styles?.fontSize,
+          });
+        }}
         defaultStyles={{
           marginTop: 30,
           marginBottom: 30,

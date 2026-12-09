@@ -44,6 +44,7 @@
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "dexie": "^4.4.4",
+    "docx": "^9.16.2",
     "framer-motion": "^12.42.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.21.0",
