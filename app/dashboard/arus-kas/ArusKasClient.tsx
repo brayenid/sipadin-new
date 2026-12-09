@@ -863,7 +863,7 @@ export default function ArusKasClient({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="hidden md:flex items-center gap-2 shrink-0">
           <Button
             type="button"
             variant="outline"

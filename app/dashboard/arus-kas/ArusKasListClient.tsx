@@ -207,7 +207,7 @@ export default function ArusKasListClient({
           </StatusBadge>
         }
         actions={
-          <Button size="sm" onClick={handleOpenCreate} className="shadow-none">
+          <Button size="sm" onClick={handleOpenCreate} className="hidden md:inline-flex shadow-none">
             <Plus className="size-4 mr-1" />
             Buat Arus Kas
           </Button>
