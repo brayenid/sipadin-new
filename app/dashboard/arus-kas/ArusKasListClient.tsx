@@ -535,7 +535,7 @@ export default function ArusKasListClient({
               <Label className="text-xs">Saldo Awal Tunai</Label>
               <CurrencyInput
                 value={saldoAwalTunai}
-                onChange={setSaldoAwalTunai}
+                onChange={(v) => setSaldoAwalTunai(Number(v) || 0)}
                 className="h-9 text-xs"
               />
             </div>
@@ -543,7 +543,7 @@ export default function ArusKasListClient({
               <Label className="text-xs">Saldo Awal Non-Tunai</Label>
               <CurrencyInput
                 value={saldoAwalNonTunai}
-                onChange={setSaldoAwalNonTunai}
+                onChange={(v) => setSaldoAwalNonTunai(Number(v) || 0)}
                 className="h-9 text-xs"
               />
             </div>

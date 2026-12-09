@@ -272,7 +272,7 @@ export default function SpjPembayaranCard({
               </label>
               <CurrencyInput
                 value={nominal}
-                onChange={(val) => setNominal(val)}
+                onChange={(val) => setNominal(Number(val) || 0)}
                 className="h-8 text-xs bg-white"
                 placeholder="0"
               />

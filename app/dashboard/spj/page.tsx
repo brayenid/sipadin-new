@@ -341,7 +341,7 @@ export default async function SpjListPage({
                           if (diterima <= 0 || sisa === 0) return null
                           return (
                             <div className={`text-[10px] font-medium ${sisa < 0 ? 'text-rose-600' : 'text-indigo-600'}`}>
-                              {sisa < 0 ? `Lebih: ${formatRupiah(Math.abs(sisa))}` : `Sisa: ${formatRupiah(sisa)}`}
+                              {sisa < 0 ? `Lebih: ${formatRupiah(BigInt(Math.round(Math.abs(sisa))))}` : `Sisa: ${formatRupiah(BigInt(Math.round(sisa)))}`}
                             </div>
                           )
                         })()}

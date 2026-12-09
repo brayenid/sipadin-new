@@ -1133,11 +1133,11 @@ export default function ArusKasClient({
             <div className="grid grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <Label className="text-xs">Nominal Tunai</Label>
-                <CurrencyInput value={nominalTunai} onChange={setNominalTunai} className="h-9 text-xs" />
+                <CurrencyInput value={nominalTunai} onChange={(v) => setNominalTunai(Number(v) || 0)} className="h-9 text-xs" />
               </div>
               <div className="space-y-1">
                 <Label className="text-xs">Nominal Non-Tunai</Label>
-                <CurrencyInput value={nominalNonTunai} onChange={setNominalNonTunai} className="h-9 text-xs" />
+                <CurrencyInput value={nominalNonTunai} onChange={(v) => setNominalNonTunai(Number(v) || 0)} className="h-9 text-xs" />
               </div>
               <div className="col-span-2 text-right text-xs font-semibold text-slate-600 tabular-nums">
                 Total: {formatRp(nominalTunai + nominalNonTunai)}
@@ -1146,7 +1146,7 @@ export default function ArusKasClient({
           ) : (
             <div className="space-y-1">
               <Label className="text-xs">Nominal</Label>
-              <CurrencyInput value={nominalSingle} onChange={setNominalSingle} className="h-9 text-sm font-semibold" />
+              <CurrencyInput value={nominalSingle} onChange={(v) => setNominalSingle(Number(v) || 0)} className="h-9 text-sm font-semibold" />
             </div>
           )}
 
@@ -1374,11 +1374,11 @@ export default function ArusKasClient({
           <div className="grid grid-cols-2 gap-2.5">
             <div className="space-y-1">
               <Label className="text-xs">Saldo Awal Tunai</Label>
-              <CurrencyInput value={saldoTunaiInput} onChange={setSaldoTunaiInput} className="h-9 text-xs" />
+              <CurrencyInput value={saldoTunaiInput} onChange={(v) => setSaldoTunaiInput(Number(v) || 0)} className="h-9 text-xs" />
             </div>
             <div className="space-y-1">
               <Label className="text-xs">Saldo Awal Non-Tunai</Label>
-              <CurrencyInput value={saldoNonTunaiInput} onChange={setSaldoNonTunaiInput} className="h-9 text-xs" />
+              <CurrencyInput value={saldoNonTunaiInput} onChange={(v) => setSaldoNonTunaiInput(Number(v) || 0)} className="h-9 text-xs" />
             </div>
           </div>
         </form>
@@ -1476,11 +1476,11 @@ export default function ArusKasClient({
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label className="text-[11px]">Saldo Awal Tunai</Label>
-                <CurrencyInput value={newBukuTunai} onChange={setNewBukuTunai} className="h-8 text-xs" />
+                <CurrencyInput value={newBukuTunai} onChange={(v) => setNewBukuTunai(Number(v) || 0)} className="h-8 text-xs" />
               </div>
               <div className="space-y-1">
                 <Label className="text-[11px]">Saldo Awal Non-Tunai</Label>
-                <CurrencyInput value={newBukuNonTunai} onChange={setNewBukuNonTunai} className="h-8 text-xs" />
+                <CurrencyInput value={newBukuNonTunai} onChange={(v) => setNewBukuNonTunai(Number(v) || 0)} className="h-8 text-xs" />
               </div>
             </div>
             <div className="flex justify-end">

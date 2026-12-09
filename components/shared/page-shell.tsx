@@ -31,7 +31,7 @@ export function PageShell({
 
 export interface PageHeaderProps {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   /** Tautan kembali (opsional, untuk halaman detail/form). */
   backHref?: string;
   backLabel?: string;
