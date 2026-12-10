@@ -45,7 +45,7 @@ export function formatPresensiShareMessage({
     text += `\n⏳ Rentang Presensi: ${jamBuka} s/d ${jamTutup} WITA`;
   }
 
-  text += `\n\nBagi Bapak/Ibu yang menerima undangan resmi, dapat mengikuti kegiatan dan mengisi presensi kehadiran melalui tautan berikut:\n\n${publicUrl}\n\nAtas perhatian dan partisipasinya kami ucapkan terima kasih 🙏`;
+  text += `\n\n${publicUrl}\n\nAtas perhatian dan partisipasinya kami ucapkan terima kasih 🙏`;
 
   return text;
 }
