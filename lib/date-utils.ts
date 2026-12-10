@@ -67,7 +67,7 @@ export function combineDateAndTimeWita(dateString: string, timeString: string): 
 }
 
 /**
- * Menghitung jam buka presensi (0 jam / jam saat itu juga) dan jam tutup presensi (H+4 jam)
+ * Menghitung jam buka presensi (0 jam / jam saat itu juga) dan jam tutup presensi (H+3 jam)
  * berdasarkan jam mulai kegiatan (format HH:mm, e.g. "09:00").
  */
 export function calculatePresensiWindow(
@@ -88,8 +88,8 @@ export function calculatePresensiWindow(
   const bukaHours = hours;
   const jamBuka = `${String(bukaHours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 
-  // H+4 jam dari jam mulai
-  let tutupHours = Math.min(23, hours + 4);
+  // H+3 jam dari jam mulai (maksimal 3 jam pasca kegiatan)
+  let tutupHours = Math.min(23, hours + 3);
   if (jamSelesaiStr) {
     const matchSelesai = jamSelesaiStr.match(/(\d{1,2})[:.](\d{2})/);
     if (matchSelesai) {

@@ -1102,7 +1102,7 @@ export async function executeToolCall(
         const cleanBaseUrl = rawBaseUrl.replace(/\/$/, "");
         const publicUrl = `${cleanBaseUrl}/p/presensi/${publicSlugToken}`;
 
-        // Format label waktu baku & hitung rentang buka/tutup presensi (H-1 jam dan H+4 jam)
+        // Format label waktu baku & hitung rentang buka/tutup presensi (jam mulai s/d H+3 jam)
         const waktuTeks = waktuMulai
           ? `${waktuMulai}${waktuSelesai ? ` - ${waktuSelesai}` : ""} WITA`
           : "09:00 WITA";

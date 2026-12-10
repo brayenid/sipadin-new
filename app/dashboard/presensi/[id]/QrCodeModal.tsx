@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { QrCode, Copy, Check, ExternalLink, Download, Sparkles, Eye } from "lucide-react";
 import { toast } from "sonner";
 import QRCode from "qrcode";
+import { formatPresensiShareMessage } from "@/lib/presensi-share";
 
 export default function QrCodeModal({
   isOpen,
@@ -67,20 +68,14 @@ export default function QrCodeModal({
   const handleCopyLink = () => {
     if (!publicUrl) return;
 
-    const salam = getSalamAcara();
-    let textToCopy = `${salam} Bapak/Ibu 🙏\n\nDengan hormat, kami sampaikan link Website Presensi Kehadiran untuk kegiatan:\n📌 *${namaKegiatan}*`;
-
-    if (tanggal) {
-      textToCopy += `\n📅 Hari, Tanggal: ${tanggal}`;
-    }
-    if (waktu) {
-      textToCopy += `\n⏰ Waktu Pelaksanaan: ${waktu}`;
-    }
-    if (tempat) {
-      textToCopy += `\n📍 Tempat: ${tempat}`;
-    }
-
-    textToCopy += `\n\n${publicUrl}\n\nAtas perhatian dan partisipasinya kami ucapkan terima kasih 🙏`;
+    const textToCopy = formatPresensiShareMessage({
+      namaKegiatan,
+      publicUrl,
+      tanggalFormatted: tanggal || null,
+      waktu,
+      tempat,
+      salam: getSalamAcara(),
+    });
 
     navigator.clipboard.writeText(textToCopy);
     setCopied(true);

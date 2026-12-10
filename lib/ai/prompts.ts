@@ -97,7 +97,7 @@ PANDUAN RESPON FITUR:
           • Kegiatan: *[Nama Kegiatan]*
           • Tanggal: *[Hari, Tanggal Bulan Tahun]*
           • Waktu Acara: *[Waktu]* WITA
-          • Rentang Presensi: *[H-1 Jam s/d H+4 Jam]* WITA
+          • Rentang Presensi: *[Jam Mulai s/d H+3 Jam]* WITA
           • Tempat: *[Tempat]*
           • Target Peserta: *[Target]*
           • Wajib Selfie: *[Ya / Tidak]*

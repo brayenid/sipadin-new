@@ -64,8 +64,8 @@ function createEmptyRow(defaultDate: string): BulkAgendaRow {
     kategori: "Rapat",
     pejabatHadir: "",
     allowNonPeserta: false,
-    requirePhoto: false,
-    requireLocation: false,
+    requirePhoto: true,
+    requireLocation: true,
   };
 }
 
@@ -284,8 +284,8 @@ export default function BulkAgendaGrid() {
             kategori: item.kategori,
             pejabatHadir: item.pejabatHadir,
             allowNonPeserta: false,
-            requirePhoto: false,
-            requireLocation: false,
+            requirePhoto: true,
+            requireLocation: true,
           });
         });
       }
@@ -353,8 +353,8 @@ export default function BulkAgendaGrid() {
         kategori: KATEGORI_OPTIONS.some((o) => o.value === cols[4]) ? cols[4] : "Rapat",
         pejabatHadir: cols[5] || "",
         allowNonPeserta: false,
-        requirePhoto: false,
-        requireLocation: false,
+        requirePhoto: true,
+        requireLocation: true,
       };
     });
 

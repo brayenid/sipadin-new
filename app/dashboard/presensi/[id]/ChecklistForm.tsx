@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { toast } from "sonner";
+import { formatPresensiShareMessage } from "@/lib/presensi-share";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -708,29 +709,22 @@ export default function ChecklistForm({
   const handleCopyPublicLink = () => {
     if (!publicAbsenUrl) return;
 
-    const salam = getSalamAcara();
-    let textToCopy = `${salam} Bapak/Ibu 🙏\n\nDengan hormat, kami sampaikan link Website Presensi Kehadiran untuk kegiatan:\n📌 *${namaKegiatan}*`;
-
     const formattedTanggal = tanggal
       ? formatWita(tanggal, "EEEE, dd MMMM yyyy")
       : agenda.tanggal
       ? formatWita(agenda.tanggal, "EEEE, dd MMMM yyyy")
       : "";
 
-    if (formattedTanggal) {
-      textToCopy += `\n📅 Hari, Tanggal: ${formattedTanggal}`;
-    }
-    if (waktu) {
-      textToCopy += `\n⏰ Waktu Pelaksanaan: ${waktu}`;
-    }
-    if (tempat) {
-      textToCopy += `\n📍 Tempat: ${tempat}`;
-    }
-    if (jamBuka && jamTutup) {
-      textToCopy += `\n⏳ Rentang Presensi: ${jamBuka} s/d ${jamTutup} WITA`;
-    }
-
-    textToCopy += `\n\n${publicAbsenUrl}\n\nAtas perhatian dan partisipasinya kami ucapkan terima kasih 🙏`;
+    const textToCopy = formatPresensiShareMessage({
+      namaKegiatan,
+      publicUrl: publicAbsenUrl,
+      tanggalFormatted: formattedTanggal || null,
+      waktu,
+      tempat,
+      jamBuka: jamBuka && jamTutup ? jamBuka : null,
+      jamTutup: jamBuka && jamTutup ? jamTutup : null,
+      salam: getSalamAcara(),
+    });
 
     navigator.clipboard.writeText(textToCopy);
     setCopiedLink(true);

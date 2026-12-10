@@ -66,7 +66,7 @@ export default function AbsensiWizard({
     tempat: "",
     deskripsi: "",
     jamBuka: "09:00",
-    jamTutup: "13:00",
+    jamTutup: "12:00",
     enableCheckOut: false,
     requireLocation: true,
     requirePhoto: true,

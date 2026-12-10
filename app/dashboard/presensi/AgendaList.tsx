@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { formatPresensiShareMessage } from "@/lib/presensi-share";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -125,35 +126,23 @@ export default function AgendaList({
     const token = item.publicToken || item.id;
     const publicAbsenUrl = `${origin}/p/presensi/${token}`;
 
-    const hourMatch = (item.waktu || "").match(/(\d{1,2})/);
-    const hour = hourMatch ? parseInt(hourMatch[1], 10) : 9;
-    const salam =
-      hour < 11
-        ? "Selamat pagi"
-        : hour < 15
-        ? "Selamat siang"
-        : hour < 18
-        ? "Selamat sore"
-        : "Selamat malam";
-
-    let textToCopy = `${salam} Bapak/Ibu 🙏\n\nDengan hormat, kami sampaikan link Website Presensi Kehadiran untuk kegiatan:\n📌 *${item.namaKegiatan}*`;
-
-    if (item.tanggal) {
-      textToCopy += `\n📅 Hari, Tanggal: ${formatWita(item.tanggal, "EEEE, dd MMMM yyyy")}`;
-    }
-    if (item.waktu) {
-      textToCopy += `\n⏰ Waktu Pelaksanaan: ${item.waktu}`;
-    }
-    if (item.tempat) {
-      textToCopy += `\n📍 Tempat: ${item.tempat}`;
-    }
-    if (item.waktuBukaAbsen && item.waktuTutupAbsen) {
-      const jamBuka = formatWita(item.waktuBukaAbsen, "HH:mm");
-      const jamTutup = formatWita(item.waktuTutupAbsen, "HH:mm");
-      textToCopy += `\n⏳ Rentang Presensi: ${jamBuka} s/d ${jamTutup} WITA`;
-    }
-
-    textToCopy += `\n\n${publicAbsenUrl}\n\nAtas perhatian dan partisipasinya kami ucapkan terima kasih 🙏`;
+    const textToCopy = formatPresensiShareMessage({
+      namaKegiatan: item.namaKegiatan,
+      publicUrl: publicAbsenUrl,
+      tanggalFormatted: item.tanggal
+        ? formatWita(item.tanggal, "EEEE, dd MMMM yyyy")
+        : null,
+      waktu: item.waktu,
+      tempat: item.tempat,
+      jamBuka:
+        item.waktuBukaAbsen && item.waktuTutupAbsen
+          ? formatWita(item.waktuBukaAbsen, "HH:mm")
+          : null,
+      jamTutup:
+        item.waktuBukaAbsen && item.waktuTutupAbsen
+          ? formatWita(item.waktuTutupAbsen, "HH:mm")
+          : null,
+    });
 
     try {
       await navigator.clipboard.writeText(textToCopy);
