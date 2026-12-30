@@ -370,18 +370,18 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
   return (
     <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center p-3 sm:p-6 bg-slate-50/60">
       {/* Top Controls Bar */}
-      <div className="w-full max-w-2xl flex flex-wrap items-center justify-between gap-2 mb-3.5">
-        <Link href="/dashboard">
-          <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-normal text-slate-600">
+      <div className="w-full max-w-2xl flex flex-nowrap items-center justify-between gap-2 mb-3.5">
+        <Link href="/dashboard" className="shrink-0">
+          <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-normal text-slate-600 px-2 sm:px-3">
             <ArrowLeft className="w-3.5 h-3.5" />
-            Dashboard
+            <span className="hidden sm:inline">Dashboard</span>
           </Button>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-nowrap items-center gap-2 min-w-0">
           {data.isSuperAdmin && (
             <Select value={data.selectedScope} onValueChange={handleScopeChange}>
-              <SelectTrigger className="h-8 min-w-[175px] max-w-[230px] text-xs font-medium bg-white border-slate-200">
+              <SelectTrigger className="h-8 w-[160px] sm:w-[210px] text-xs font-medium bg-white border-slate-200 min-w-0">
                 <div className="flex items-center gap-1.5 truncate">
                   {data.selectedScope === "GLOBAL" ? (
                     <Globe2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -403,7 +403,7 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
           )}
 
           <Select value={String(data.tahun)} onValueChange={handleYearChange}>
-            <SelectTrigger className="h-8 w-24 text-xs font-medium bg-white border-slate-200">
+            <SelectTrigger className="h-8 w-20 sm:w-24 shrink-0 text-xs font-medium bg-white border-slate-200">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
