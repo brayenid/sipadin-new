@@ -77,15 +77,32 @@ export default function ModalBuatAgenda({
     allowNonPeserta: true,
   });
 
-  // State Seleksi Pegawai
+  // State Mode Undangan (Default: RULE / dinamis 0 baris konjungsi; Opsional: CUSTOM)
+  const [modeUndangan, setModeUndangan] = useState<"RULE" | "CUSTOM">("RULE");
+  const [ruleEselon, setRuleEselon] = useState<string>("ALL");
+
+  // State Seleksi Pegawai (untuk mode CUSTOM)
   const [selectedPesertaIds, setSelectedPesertaIds] = useState<string[]>([]);
   const [pegawaiSearch, setPegawaiSearch] = useState("");
   const [filterEselon, setFilterEselon] = useState<string>("ALL");
   const [displayLimit, setDisplayLimit] = useState(60);
 
-  // Inisialisasi: Semua pegawai terbinding (wajibAbsenOpd === true) otomatis tercentang sebagai rekomendasi default
+  // Hitung estimasi pegawai yang cocok dengan aturan RULE
+  const ruleMatchedCount = useMemo(() => {
+    return allPegawai.filter((p) => {
+      if (!p.wajibAbsenOpd) return false;
+      if (ruleEselon === "ESELON_2") return p.eselon === "II.a" || p.eselon === "II.b";
+      if (ruleEselon === "ESELON_3") return p.eselon === "III.a" || p.eselon === "III.b";
+      if (ruleEselon === "ESELON_2_3") return ["II.a", "II.b", "III.a", "III.b"].includes(p.eselon || "");
+      return true;
+    }).length;
+  }, [allPegawai, ruleEselon]);
+
+  // Inisialisasi saat modal dibuka
   useEffect(() => {
     if (isOpen) {
+      setModeUndangan("RULE");
+      setRuleEselon("ALL");
       const defaultRecommendedIds = allPegawai
         .filter((p) => p.wajibAbsenOpd)
         .map((p) => p.id);
@@ -208,6 +225,20 @@ export default function ModalBuatAgenda({
 
     setLoading(true);
     try {
+      const targetFilter =
+        modeUndangan === "RULE"
+          ? {
+              wajibAbsenOpd: true,
+              ...(ruleEselon === "ESELON_2"
+                ? { eselon: ["II.a", "II.b"] }
+                : ruleEselon === "ESELON_3"
+                ? { eselon: ["III.a", "III.b"] }
+                : ruleEselon === "ESELON_2_3"
+                ? { eselon: ["II.a", "II.b", "III.a", "III.b"] }
+                : {}),
+            }
+          : null;
+
       const created = await createAgendaAbsensi({
         namaKegiatan: form.namaKegiatan,
         tanggal: form.tanggal,
@@ -221,11 +252,15 @@ export default function ModalBuatAgenda({
         requireLocation: form.requireLocation,
         requirePhoto: form.requirePhoto,
         allowNonPeserta: form.allowNonPeserta,
-        pesertaIds: selectedPesertaIds,
+        modeUndangan,
+        targetFilter,
+        pesertaIds: modeUndangan === "CUSTOM" ? selectedPesertaIds : undefined,
       });
 
       toast.success(
-        `Agenda berhasil dibuat dengan ${selectedPesertaIds.length} peserta terdaftar`
+        modeUndangan === "RULE"
+          ? `Agenda berhasil dibuat (Mode Otomatis Wajib Presensi — ${ruleMatchedCount} target)`
+          : `Agenda berhasil dibuat dengan ${selectedPesertaIds.length} peserta undangan`
       );
       onClose();
       router.push(`/dashboard/presensi/${created.id}`);
@@ -488,21 +523,79 @@ export default function ModalBuatAgenda({
               
               {/* Header Box Seleksi */}
               <div className="p-3 bg-white border-b border-slate-100 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5">
                     <UserCheck className="w-4 h-4 text-indigo-600" />
                     <span className="text-xs font-bold text-slate-900">
-                      Pegawai yang Diundang
+                      Target Peserta Presensi
                     </span>
                   </div>
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-bold text-indigo-600">
-                      {selectedPesertaIds.length}
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      / {allPegawai.length} Terpilih
-                    </span>
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/70 p-0.5 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setModeUndangan("RULE")}
+                      className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
+                        modeUndangan === "RULE"
+                          ? "bg-white text-indigo-700 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Otomatis (Default)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setModeUndangan("CUSTOM")}
+                      className={`px-2 py-0.5 rounded-md font-medium transition-colors ${
+                        modeUndangan === "CUSTOM"
+                          ? "bg-white text-indigo-700 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      Undangan Manual
+                    </button>
                   </div>
+                </div>
+
+                {modeUndangan === "RULE" ? (
+                  <div className="p-3 rounded-lg border border-indigo-200/80 bg-indigo-50/40 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-indigo-900">
+                          Skema Hemat (Tanpa Baris Konjungsi di Awal)
+                        </p>
+                        <p className="text-[11px] text-indigo-700/80 mt-0.5">
+                          Hanya pegawai dengan pengaturan <strong>Wajib Presensi</strong> yang
+                          dapat mengisi. Data kehadiran baru dicatat saat pegawai submit presensi.
+                        </p>
+                      </div>
+                      <Badge variant="secondary" className="shrink-0 text-xs font-bold text-indigo-700 bg-indigo-100">
+                        {ruleMatchedCount} Target
+                      </Badge>
+                    </div>
+                    <div>
+                      <Label className="text-[11px] text-slate-600">Filter Eselon Wajib Presensi</Label>
+                      <Select value={ruleEselon} onValueChange={(v) => setRuleEselon(v || "ALL")}>
+                        <SelectTrigger className="h-8 text-xs bg-white mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="ALL">Semua Pegawai Wajib Presensi</SelectItem>
+                          <SelectItem value="ESELON_2_3">Khusus Eselon II &amp; III</SelectItem>
+                          <SelectItem value="ESELON_2">Khusus Eselon II</SelectItem>
+                          <SelectItem value="ESELON_3">Khusus Eselon III</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                ) : (
+                <>
+                <div className="flex items-center justify-end gap-1">
+                  <span className="text-xs font-bold text-indigo-600">
+                    {selectedPesertaIds.length}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    / {allPegawai.length} Terpilih
+                  </span>
                 </div>
 
                 {/* Pencarian dan Filter Eselon */}
@@ -573,9 +666,12 @@ export default function ModalBuatAgenda({
                     </button>
                   </div>
                 </div>
+                </>
+                )}
               </div>
 
               {/* List Pegawai Scrollable dengan Lazy Loading */}
+              {modeUndangan === "CUSTOM" && (
               <div
                 onScroll={handleScrollPegawai}
                 className="flex-1 min-h-[220px] max-h-[360px] overflow-y-auto divide-y divide-slate-100 bg-white/70"
@@ -645,6 +741,7 @@ export default function ModalBuatAgenda({
                   </>
                 )}
               </div>
+              )}
             </div>
 
           </div>

@@ -79,11 +79,26 @@ export default function AbsensiWizard({
     kategori: "RAPAT",
   });
 
-  // State Seleksi Pegawai
+  // State Mode Undangan (Default: RULE / otomatis wajib presensi, 0 baris konjungsi di awal)
+  const [modeUndangan, setModeUndangan] = useState<"RULE" | "CUSTOM">("RULE");
+  const [ruleEselon, setRuleEselon] = useState<string>("ALL");
+
+  // State Seleksi Pegawai (untuk mode CUSTOM)
   const [selectedPesertaIds, setSelectedPesertaIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterEselon, setFilterEselon] = useState<string>("ALL");
   const [displayLimit, setDisplayLimit] = useState(60);
+
+  // Hitung estimasi pegawai yang cocok dengan aturan RULE
+  const ruleMatchedCount = useMemo(() => {
+    return allPegawai.filter((p) => {
+      if (!p.wajibAbsenOpd) return false;
+      if (ruleEselon === "ESELON_2") return p.eselon === "II.a" || p.eselon === "II.b";
+      if (ruleEselon === "ESELON_3") return p.eselon === "III.a" || p.eselon === "III.b";
+      if (ruleEselon === "ESELON_2_3") return ["II.a", "II.b", "III.a", "III.b"].includes(p.eselon || "");
+      return true;
+    }).length;
+  }, [allPegawai, ruleEselon]);
 
   // Inisialisasi: Pegawai wajibAbsenOpd otomatis tercentang sebagai rekomendasi default
   useEffect(() => {
@@ -219,6 +234,20 @@ export default function AbsensiWizard({
   const handleSubmitFinal = async () => {
     setLoading(true);
     try {
+      const targetFilter =
+        modeUndangan === "RULE"
+          ? {
+              wajibAbsenOpd: true,
+              ...(ruleEselon === "ESELON_2"
+                ? { eselon: ["II.a", "II.b"] }
+                : ruleEselon === "ESELON_3"
+                ? { eselon: ["III.a", "III.b"] }
+                : ruleEselon === "ESELON_2_3"
+                ? { eselon: ["II.a", "II.b", "III.a", "III.b"] }
+                : {}),
+            }
+          : null;
+
       const created = await createAgendaAbsensi({
         namaKegiatan: form.namaKegiatan,
         tanggal: form.tanggal,
@@ -238,10 +267,16 @@ export default function AbsensiWizard({
         recurringJamBuka: form.recurringJamBuka,
         recurringJamTutup: form.recurringJamTutup,
         kategori: form.kategori,
-        pesertaIds: selectedPesertaIds,
+        modeUndangan,
+        targetFilter,
+        pesertaIds: modeUndangan === "CUSTOM" ? selectedPesertaIds : undefined,
       });
 
-      toast.success(`Agenda berhasil diterbitkan dengan ${selectedPesertaIds.length} peserta terdaftar`);
+      toast.success(
+        modeUndangan === "RULE"
+          ? `Agenda berhasil diterbitkan (Mode Otomatis Wajib Presensi — ${ruleMatchedCount} target)`
+          : `Agenda berhasil diterbitkan dengan ${selectedPesertaIds.length} peserta undangan`
+      );
       router.push(`/dashboard/presensi/${created.id}`);
     } catch (err: any) {
       toast.error(err.message || "Gagal membuat agenda");
@@ -797,21 +832,104 @@ export default function AbsensiWizard({
           <CardHeader className="px-4 py-3 border-b border-border/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <CardTitle className="text-sm font-semibold text-foreground">
-                Langkah 2: Pilih Pegawai yang Diundang
+                Langkah 2: Skema &amp; Target Peserta Presensi
               </CardTitle>
               <CardDescription className="text-xs text-muted-foreground mt-0.5">
-                Centang pegawai yang diundang. Pegawai rekomendasi OPD otomatis tercentang.
+                Pilih skema otomatis (wajib presensi, hemat database) atau undangan manual.
               </CardDescription>
             </div>
 
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <Badge className="bg-primary/10 text-primary border-primary/20 text-[11px] font-semibold px-2.5 py-0.5 tabular-nums">
-                {selectedPesertaIds.length} / {allPegawai.length} Terpilih
+                {modeUndangan === "RULE"
+                  ? `Otomatis: ${ruleMatchedCount} Target`
+                  : `${selectedPesertaIds.length} / ${allPegawai.length} Terpilih`}
               </Badge>
             </div>
           </CardHeader>
 
           <CardContent className="p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+            {/* Switcher Skema Presensi */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => setModeUndangan("RULE")}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                  modeUndangan === "RULE"
+                    ? "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600/20"
+                    : "border-slate-200 bg-white hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900">
+                    Otomatis — Wajib Presensi (Default)
+                  </span>
+                  <Badge variant="secondary" className="text-[10px] bg-indigo-100 text-indigo-700">
+                    Hemat DB
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  Tidak membuat baris konjungsi di awal. Hanya pegawai yang diset{" "}
+                  <strong>Wajib Presensi</strong> yang dapat mengisi; data baru tercatat saat absen.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModeUndangan("CUSTOM")}
+                className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
+                  modeUndangan === "CUSTOM"
+                    ? "border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600/20"
+                    : "border-slate-200 bg-white hover:bg-slate-50"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-900">
+                    Undangan Manual (Pilih Pegawai)
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    Opsional
+                  </Badge>
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
+                  Pilih secara eksplisit daftar pegawai tertentu yang diundang pada agenda ini.
+                </p>
+              </button>
+            </div>
+
+            {modeUndangan === "RULE" ? (
+              <div className="p-4 rounded-xl border border-indigo-200/80 bg-indigo-50/40 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <Label className="text-xs font-semibold text-indigo-950">
+                      Filter Eselon Wajib Presensi
+                    </Label>
+                    <p className="text-[11px] text-indigo-700/80 mt-0.5">
+                      Menentukan kelompok pegawai wajib presensi yang masuk target agenda ini.
+                    </p>
+                  </div>
+                  <Select
+                    value={ruleEselon}
+                    onValueChange={(val) => setRuleEselon(val || "ALL")}
+                  >
+                    <SelectTrigger className="text-xs h-9.5 w-full sm:w-64 bg-white font-medium">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="ALL">Semua Pegawai Wajib Presensi</SelectItem>
+                      <SelectItem value="ESELON_2_3">Khusus Eselon II &amp; III</SelectItem>
+                      <SelectItem value="ESELON_2">Khusus Eselon II</SelectItem>
+                      <SelectItem value="ESELON_3">Khusus Eselon III</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="text-xs text-indigo-900 bg-white/80 border border-indigo-100 rounded-lg px-3 py-2">
+                  Estimasi target saat ini: <strong>{ruleMatchedCount} pegawai</strong> (0 baris
+                  kehadiran dibuat di awal; baris baru tercatat otomatis saat peserta mengisi presensi).
+                </div>
+              </div>
+            ) : (
+            <>
             {/* Filter & Action Controls Bar */}
             <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3 items-stretch sm:items-center justify-between">
               <div className="relative flex-1">
@@ -969,6 +1087,8 @@ export default function AbsensiWizard({
                 </>
               )}
             </div>
+            </>
+            )}
 
             {/* Step 2 Bottom Actions */}
             <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-4 pt-4 border-t border-slate-100">
@@ -1050,8 +1170,12 @@ export default function AbsensiWizard({
                 </h3>
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between p-2.5 sm:p-3 bg-white rounded-xl border border-indigo-100">
-                    <span className="text-slate-600 font-medium text-xs">Total Pegawai Diundang:</span>
-                    <span className="text-sm sm:text-base font-black text-indigo-600">{selectedPesertaIds.length} Orang</span>
+                    <span className="text-slate-600 font-medium text-xs">
+                      {modeUndangan === "RULE" ? "Skema Otomatis (Wajib Presensi):" : "Total Pegawai Diundang (Manual):"}
+                    </span>
+                    <span className="text-sm sm:text-base font-black text-indigo-600">
+                      {modeUndangan === "RULE" ? `${ruleMatchedCount} Target` : `${selectedPesertaIds.length} Orang`}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">

@@ -11,6 +11,135 @@ import { v4 as uuidv4 } from "uuid";
 import crypto from "crypto";
 import { calculateDistanceMeters } from "@/lib/geo-utils";
 
+export type AgendaTargetFilter = {
+  wajibAbsenOpd?: boolean;
+  eselon?: string[];
+  kategoriPegawai?: string[];
+  instansi?: string[];
+};
+
+function buildPegawaiWhereFromFilter(teamId: string, targetFilter?: any): any {
+  const where: any = { teamId };
+  const filter = (targetFilter && typeof targetFilter === "object") ? targetFilter as AgendaTargetFilter : { wajibAbsenOpd: true };
+
+  if (filter.wajibAbsenOpd !== false) {
+    where.wajibAbsenOpd = true;
+  }
+  if (Array.isArray(filter.eselon) && filter.eselon.length > 0) {
+    where.eselon = { in: filter.eselon };
+  }
+  if (Array.isArray(filter.kategoriPegawai) && filter.kategoriPegawai.length > 0) {
+    where.kategoriPegawai = { in: filter.kategoriPegawai };
+  }
+  if (Array.isArray(filter.instansi) && filter.instansi.length > 0) {
+    where.instansi = { in: filter.instansi };
+  }
+  return where;
+}
+
+async function resolveVirtualPesertaForAgenda(agenda: {
+  id: string;
+  teamId: string;
+  tanggal: Date;
+  modeUndangan?: string | null;
+  targetFilter?: any;
+  invitedPegawaiIds?: string[] | null;
+  templates?: any[];
+  peserta: any[];
+}, sesiId?: string | null) {
+  const existingKeys = new Set(
+    agenda.peserta.map((p) => p.pegawaiId || `${(p.instansi || "").trim().toLowerCase()}_${(p.nama || "").trim().toLowerCase()}`)
+  );
+
+  let targetPegawais: any[] = [];
+  const hasInvitedIds = Array.isArray(agenda.invitedPegawaiIds) && agenda.invitedPegawaiIds.length > 0;
+  const hasTemplates = Array.isArray(agenda.templates) && agenda.templates.length > 0;
+
+  if (hasInvitedIds) {
+    targetPegawais = await prisma.pegawai.findMany({
+      where: {
+        teamId: agenda.teamId,
+        id: { in: agenda.invitedPegawaiIds! },
+      },
+      orderBy: [{ urutanOpd: "asc" }, { instansi: "asc" }, { nama: "asc" }],
+    });
+  } else if (agenda.modeUndangan === "RULE" && !hasTemplates) {
+    const where = buildPegawaiWhereFromFilter(agenda.teamId, agenda.targetFilter);
+    targetPegawais = await prisma.pegawai.findMany({
+      where,
+      orderBy: [{ urutanOpd: "asc" }, { instansi: "asc" }, { nama: "asc" }],
+    });
+  } else if (hasTemplates) {
+    targetPegawais = agenda.templates!.map((t) => ({
+      id: t.pegawaiId || t.id,
+      nama: t.nama,
+      nip: t.nip,
+      jabatan: t.jabatan,
+      instansi: t.instansi,
+      eselon: t.eselon,
+      urutanOpd: t.urutan,
+    }));
+  }
+
+  const virtualRows: any[] = [];
+  for (let i = 0; i < targetPegawais.length; i++) {
+    const p = targetPegawais[i];
+    const key = p.id || `${(p.instansi || "").trim().toLowerCase()}_${(p.nama || "").trim().toLowerCase()}`;
+    if (!existingKeys.has(key)) {
+      existingKeys.add(key);
+      virtualRows.push({
+        id: `virtual_${p.id}`,
+        agendaId: agenda.id,
+        sesiId: sesiId || null,
+        pegawaiId: p.id,
+        pegawai: { eselon: p.eselon || null, instansi: p.instansi },
+        tanggalSesi: agenda.tanggal,
+        nama: p.nama,
+        nip: p.nip || null,
+        jabatan: p.jabatan,
+        instansi: p.instansi,
+        eselon: p.eselon || null,
+        urutan: p.urutanOpd ?? i + 1,
+        status: StatusKehadiran.TIDAK_HADIR,
+        namaPerwakilan: null,
+        jabatanPerwakilan: null,
+        keterangan: null,
+        isSelfInput: false,
+        waktuInput: null,
+        latitude: null,
+        longitude: null,
+        accuracy: null,
+        lokasiText: null,
+        fotoUrl: null,
+        distanceMeters: null,
+        isInsideRadius: null,
+        ipAddress: null,
+        userAgent: null,
+        waktuPulang: null,
+        fotoPulangUrl: null,
+        latitudePulang: null,
+        longitudePulang: null,
+        accuracyPulang: null,
+        lokasiPulangText: null,
+        distanceMetersPulang: null,
+        isInsideRadiusPulang: null,
+        isNonUndangan: false,
+        createdAt: agenda.tanggal,
+        updatedAt: agenda.tanggal,
+      });
+    }
+  }
+
+  return [...agenda.peserta, ...virtualRows].sort((a, b) => {
+    const uA = a.urutan ?? 9999;
+    const uB = b.urutan ?? 9999;
+    if (uA !== uB) return uA - uB;
+    const inst = (a.instansi || "").localeCompare(b.instansi || "");
+    if (inst !== 0) return inst;
+    return (a.nama || "").localeCompare(b.nama || "");
+  });
+}
+
 // ==========================================
 // 1. MANAJEMEN BINDING PEJABAT (MASTER ESELON)
 // ==========================================
@@ -463,6 +592,10 @@ export async function getAgendaAbsensiDetail(id: string) {
     }
   }
 
+  // Hydrate peserta virtual (mode RULE / invitedPegawaiIds / template yang belum punya baris KehadiranPeserta)
+  const latestSesiId = agenda.sesi?.[0]?.id || null;
+  agenda.peserta = await resolveVirtualPesertaForAgenda(agenda, latestSesiId);
+
   return agenda;
 }
 
@@ -593,6 +726,8 @@ export async function createAgendaAbsensi(payload: {
   deskripsi?: string;
   targetPeserta?: string;
   targetKategori?: string;
+  modeUndangan?: "RULE" | "CUSTOM";
+  targetFilter?: AgendaTargetFilter | null;
   waktuBukaAbsen?: string; // ISO / YYYY-MM-DDTHH:mm
   waktuTutupAbsen?: string; // ISO / YYYY-MM-DDTHH:mm
   jamBuka?: string; // HH:mm
@@ -659,35 +794,25 @@ export async function createAgendaAbsensi(payload: {
     }
   }
 
-  // Ambil daftar pegawai yang dipilih pengguna (atau default rekomendasi wajib absen)
-  let pejabatTerdaftar: any[] = [];
-  if (Array.isArray(payload.pesertaIds)) {
-    if (payload.pesertaIds.length > 0) {
-      pejabatTerdaftar = await prisma.pegawai.findMany({
-        where: {
-          id: { in: payload.pesertaIds },
-          teamId: session.user.teamId,
-        },
-        orderBy: [
-          { urutanOpd: "asc" },
-          { instansi: "asc" },
-          { nama: "asc" },
-        ],
-      });
-    }
-  } else {
-    // Fallback default: pegawai dengan wajibAbsenOpd = true
-    pejabatTerdaftar = await prisma.pegawai.findMany({
+  const modeUndangan = payload.modeUndangan || "RULE";
+  const effectiveTargetFilter =
+    modeUndangan === "RULE"
+      ? (payload.targetFilter && typeof payload.targetFilter === "object"
+          ? payload.targetFilter
+          : { wajibAbsenOpd: true })
+      : null;
+
+  // Untuk mode CUSTOM, simpan daftar ID pegawai yang dipilih ke invitedPegawaiIds (0 baris konjungsi di awal)
+  let invitedPegawaiIds: string[] = [];
+  if (modeUndangan === "CUSTOM" && Array.isArray(payload.pesertaIds) && payload.pesertaIds.length > 0) {
+    const validPegawai = await prisma.pegawai.findMany({
       where: {
+        id: { in: payload.pesertaIds },
         teamId: session.user.teamId,
-        wajibAbsenOpd: true,
       },
-      orderBy: [
-        { urutanOpd: "asc" },
-        { instansi: "asc" },
-        { nama: "asc" },
-      ],
+      select: { id: true },
     });
+    invitedPegawaiIds = validPegawai.map((p) => p.id);
   }
 
   const baseSlug = generateSlug(payload.namaKegiatan).slice(0, 45) || "agenda-presensi";
@@ -705,7 +830,10 @@ export async function createAgendaAbsensi(payload: {
         tempat: payload.tempat,
         deskripsi: payload.deskripsi || null,
         targetPeserta: payload.targetPeserta || "Daftar Hadir Pegawai / Pejabat",
-        targetKategori: "SEMUA_OPD",
+        targetKategori: payload.targetKategori || "SEMUA_OPD",
+        modeUndangan,
+        targetFilter: effectiveTargetFilter as any,
+        invitedPegawaiIds,
         isPublicActive: true,
         waktuBukaAbsen: waktuBuka,
         waktuTutupAbsen: waktuTutup,
@@ -730,24 +858,8 @@ export async function createAgendaAbsensi(payload: {
       },
     });
 
-    // 1. Simpan Template Undangan Master
-    if (pejabatTerdaftar.length > 0) {
-      await tx.agendaPesertaTemplate.createMany({
-        data: pejabatTerdaftar.map((p, idx) => ({
-          agendaId: agenda.id,
-          pegawaiId: p.id,
-          nama: p.nama,
-          nip: p.nip || null,
-          jabatan: p.jabatan,
-          instansi: p.instansi,
-          eselon: p.eselon || null,
-          urutan: p.urutanOpd ?? idx + 1,
-        })),
-      });
-    }
-
-    // 2. Buat Sesi Pertama
-    const firstSesi = await tx.sesiAgendaAbsensi.create({
+    // Buat Sesi Pertama (0 baris KehadiranPeserta & 0 baris AgendaPesertaTemplate di awal — lazy insert saat absen)
+    await tx.sesiAgendaAbsensi.create({
       data: {
         agendaId: agenda.id,
         tanggalSesi: parsedTanggal,
@@ -761,26 +873,6 @@ export async function createAgendaAbsensi(payload: {
         waktuTutupPulang: waktuTutupPulang,
       },
     });
-
-    // 3. Simpan Peserta untuk Sesi Pertama
-    if (pejabatTerdaftar.length > 0) {
-      await tx.kehadiranPeserta.createMany({
-        data: pejabatTerdaftar.map((p, idx) => ({
-          agendaId: agenda.id,
-          sesiId: firstSesi.id,
-          pegawaiId: p.id,
-          tanggalSesi: parsedTanggal,
-          nama: p.nama,
-          nip: p.nip || null,
-          jabatan: p.jabatan,
-          instansi: p.instansi,
-          eselon: p.eselon || null,
-          urutan: p.urutanOpd ?? idx + 1,
-          status: StatusKehadiran.TIDAK_HADIR,
-          isSelfInput: false,
-        })),
-      });
-    }
 
     return agenda;
   });
@@ -1300,7 +1392,13 @@ export async function searchPublicPesertaAgenda(publicToken: string, query: stri
       ],
       isDeleted: false,
     },
-    select: { id: true },
+    select: {
+      id: true,
+      teamId: true,
+      modeUndangan: true,
+      targetFilter: true,
+      invitedPegawaiIds: true,
+    },
   });
 
   if (!agenda) {
@@ -1325,7 +1423,7 @@ export async function searchPublicPesertaAgenda(publicToken: string, query: stri
     take: 15,
   });
 
-  // 2. Cari dari Master Template Undangan Pejabat (Sebagai pelengkap jika belum ada di sesi)
+  // 2. Cari dari Master Template Undangan Pejabat (Backward compatibility agenda lama)
   const templateMatches = await prisma.agendaPesertaTemplate.findMany({
     where: {
       agendaId: agenda.id,
@@ -1338,6 +1436,29 @@ export async function searchPublicPesertaAgenda(publicToken: string, query: stri
     },
     take: 15,
   });
+
+  // 2.5. Cari langsung dari Master Pegawai untuk mode RULE atau invitedPegawaiIds (Lazy / 0 baris konjungsi)
+  let pegawaiRuleMatches: any[] = [];
+  const hasInvitedIds = Array.isArray(agenda.invitedPegawaiIds) && agenda.invitedPegawaiIds.length > 0;
+  if (hasInvitedIds || agenda.modeUndangan === "RULE") {
+    const baseWhere = hasInvitedIds
+      ? { teamId: agenda.teamId, id: { in: agenda.invitedPegawaiIds } }
+      : buildPegawaiWhereFromFilter(agenda.teamId, agenda.targetFilter);
+
+    pegawaiRuleMatches = await prisma.pegawai.findMany({
+      where: {
+        ...baseWhere,
+        OR: [
+          { nama: { contains: cleanQuery, mode: "insensitive" } },
+          { instansi: { contains: cleanQuery, mode: "insensitive" } },
+          { jabatan: { contains: cleanQuery, mode: "insensitive" } },
+          { nip: { contains: cleanQuery, mode: "insensitive" } },
+        ],
+      },
+      orderBy: [{ urutanOpd: "asc" }, { instansi: "asc" }, { nama: "asc" }],
+      take: 15,
+    });
+  }
 
   // 3. Gabungkan dan deduplikasi (Record kehadiran aktual diutamakan)
   const combinedMap = new Map<string, any>();
@@ -1380,6 +1501,32 @@ export async function searchPublicPesertaAgenda(publicToken: string, query: stri
         instansi: t.instansi,
         eselon: t.eselon,
         urutan: t.urutan,
+        status: "TIDAK_HADIR",
+        isSelfInput: false,
+        waktuInput: null,
+        waktuPulang: null,
+        fotoUrl: null,
+        fotoPulangUrl: null,
+        latitudePulang: null,
+        longitudePulang: null,
+        accuracyPulang: null,
+        lokasiPulangText: null,
+      });
+    }
+  }
+
+  for (const p of pegawaiRuleMatches) {
+    const key = p.id || `${p.instansi.trim().toLowerCase()}_${p.nama.trim().toLowerCase()}`;
+    if (!combinedMap.has(key)) {
+      combinedMap.set(key, {
+        id: p.id,
+        pegawaiId: p.id,
+        nama: p.nama,
+        nip: p.nip,
+        jabatan: p.jabatan,
+        instansi: p.instansi,
+        eselon: p.eselon,
+        urutan: p.urutanOpd ?? 0,
         status: "TIDAK_HADIR",
         isSelfInput: false,
         waktuInput: null,
@@ -2057,26 +2204,65 @@ export async function updateKehadiranPesertaBatch(
   await prisma.$transaction(
     async (tx) => {
       if (pesertaList && pesertaList.length > 0) {
-        await Promise.all(
-          pesertaList.map((item) => {
-            const updateData: any = {
-              status: item.status,
-              namaPerwakilan: item.status === "MEWAKILI" ? item.namaPerwakilan : null,
-              jabatanPerwakilan: item.status === "MEWAKILI" ? item.jabatanPerwakilan : null,
-              keterangan: item.keterangan || null,
-            };
-            if (item.waktuPulang !== undefined) {
-              updateData.waktuPulang = item.waktuPulang ? new Date(item.waktuPulang) : null;
-            }
-            if (item.isNonUndangan !== undefined) {
-              updateData.isNonUndangan = item.isNonUndangan;
-            }
-            return tx.kehadiranPeserta.update({
+        const latestSesi = await tx.sesiAgendaAbsensi.findFirst({
+          where: { agendaId },
+          orderBy: { tanggalSesi: "desc" },
+          select: { id: true, tanggalSesi: true },
+        });
+
+        for (const item of pesertaList) {
+          const updateData: any = {
+            status: item.status,
+            namaPerwakilan: item.status === "MEWAKILI" ? item.namaPerwakilan : null,
+            jabatanPerwakilan: item.status === "MEWAKILI" ? item.jabatanPerwakilan : null,
+            keterangan: item.keterangan || null,
+          };
+          if (item.waktuPulang !== undefined) {
+            updateData.waktuPulang = item.waktuPulang ? new Date(item.waktuPulang) : null;
+          }
+          if (item.isNonUndangan !== undefined) {
+            updateData.isNonUndangan = item.isNonUndangan;
+          }
+
+          if (item.id.startsWith("virtual_")) {
+            // Lazy insert: hanya buat baris di DB jika status berubah dari TIDAK_HADIR atau ada catatan/perwakilan
+            const hasMeaningfulChange =
+              item.status !== StatusKehadiran.TIDAK_HADIR ||
+              Boolean(item.keterangan?.trim()) ||
+              Boolean(item.namaPerwakilan?.trim());
+
+            if (!hasMeaningfulChange) continue;
+
+            const pegawaiId = item.id.replace("virtual_", "");
+            const pegawai = await tx.pegawai.findFirst({
+              where: { id: pegawaiId, teamId: session.user.teamId },
+            });
+            if (!pegawai) continue;
+
+            await tx.kehadiranPeserta.create({
+              data: {
+                agendaId,
+                sesiId: latestSesi?.id || null,
+                pegawaiId: pegawai.id,
+                tanggalSesi: latestSesi?.tanggalSesi || agenda.tanggal,
+                nama: pegawai.nama,
+                nip: pegawai.nip || null,
+                jabatan: pegawai.jabatan,
+                instansi: pegawai.instansi,
+                eselon: pegawai.eselon || null,
+                urutan: pegawai.urutanOpd ?? 0,
+                ...updateData,
+                isSelfInput: false,
+                isNonUndangan: item.isNonUndangan ?? false,
+              },
+            });
+          } else {
+            await tx.kehadiranPeserta.update({
               where: { id: item.id, agendaId },
               data: updateData,
             });
-          })
-        );
+          }
+        }
       }
 
       if (extraAgendaData) {
@@ -2478,17 +2664,33 @@ export async function getRekapKehadiranOpd(params?: {
     orderBy: { tanggal: "desc" },
     select: {
       id: true,
+      teamId: true,
       namaKegiatan: true,
       tanggal: true,
       waktu: true,
       tempat: true,
       isRecurring: true,
       kategori: true,
+      modeUndangan: true,
+      targetFilter: true,
+      invitedPegawaiIds: true,
       targetLatitude: true,
       targetLongitude: true,
       radiusMeter: true,
       cancelledSessions: true,
       recurringWeeks: true,
+      templates: {
+        select: {
+          id: true,
+          pegawaiId: true,
+          nama: true,
+          nip: true,
+          jabatan: true,
+          instansi: true,
+          eselon: true,
+          urutan: true,
+        },
+      },
       peserta: {
         select: {
           id: true,
@@ -2527,7 +2729,14 @@ export async function getRekapKehadiranOpd(params?: {
     },
   });
 
-  return processAgendasToRekap(agendas, params);
+  const hydratedAgendas = await Promise.all(
+    agendas.map(async (ag) => ({
+      ...ag,
+      peserta: await resolveVirtualPesertaForAgenda(ag),
+    }))
+  );
+
+  return processAgendasToRekap(hydratedAgendas as any, params);
 }
 
 type AgendaRekapRawItem = Awaited<ReturnType<typeof prisma.agendaAbsensi.findMany<{
@@ -3817,17 +4026,33 @@ export async function getPublicRekapMonitorData(token: string) {
     orderBy: { tanggal: "desc" },
     select: {
       id: true,
+      teamId: true,
       namaKegiatan: true,
       tanggal: true,
       waktu: true,
       tempat: true,
       isRecurring: true,
       kategori: true,
+      modeUndangan: true,
+      targetFilter: true,
+      invitedPegawaiIds: true,
       targetLatitude: true,
       targetLongitude: true,
       radiusMeter: true,
       cancelledSessions: true,
       recurringWeeks: true,
+      templates: {
+        select: {
+          id: true,
+          pegawaiId: true,
+          nama: true,
+          nip: true,
+          jabatan: true,
+          instansi: true,
+          eselon: true,
+          urutan: true,
+        },
+      },
       peserta: {
         select: {
           id: true,
@@ -3931,6 +4156,160 @@ export async function bulkCreateAgendaAbsensi(
 
   revalidatePath("/dashboard/presensi");
   return { count: createdIds.length, createdIds };
+}
+
+// ==========================================
+// CLEANUP BARIS KONJUNGSI KOSONG (WARISAN)
+// ==========================================
+
+function buildEmptyKehadiranWhere(teamId: string) {
+  return {
+    status: StatusKehadiran.TIDAK_HADIR,
+    isSelfInput: false,
+    waktuInput: null,
+    fotoUrl: null,
+    fotoPulangUrl: null,
+    keterangan: null,
+    namaPerwakilan: null,
+    agenda: {
+      teamId,
+    },
+  };
+}
+
+export async function previewCleanupKehadiranKosong() {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const teamId = session.user.teamId;
+  const emptyWhere = buildEmptyKehadiranWhere(teamId);
+
+  const [totalRowsToDelete, totalAllRows, affectedAgendasGroup, sampleRows] = await Promise.all([
+    prisma.kehadiranPeserta.count({ where: emptyWhere }),
+    prisma.kehadiranPeserta.count({ where: { agenda: { teamId } } }),
+    prisma.kehadiranPeserta.groupBy({
+      by: ["agendaId"],
+      where: emptyWhere,
+      _count: { id: true },
+    }),
+    prisma.kehadiranPeserta.findMany({
+      where: emptyWhere,
+      take: 15,
+      orderBy: [{ createdAt: "desc" }],
+      select: {
+        id: true,
+        nama: true,
+        instansi: true,
+        jabatan: true,
+        status: true,
+        waktuInput: true,
+        fotoUrl: true,
+        keterangan: true,
+        agenda: {
+          select: {
+            id: true,
+            namaKegiatan: true,
+            tanggal: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  const protectedRowsCount = Math.max(0, totalAllRows - totalRowsToDelete);
+
+  return {
+    totalRowsToDelete,
+    protectedRowsCount,
+    affectedAgendaCount: affectedAgendasGroup.length,
+    sampleRows: sampleRows.map((r) => ({
+      id: r.id,
+      namaKegiatan: r.agenda.namaKegiatan,
+      tanggalAgenda: r.agenda.tanggal.toISOString(),
+      namaPegawai: r.nama,
+      instansi: r.instansi,
+      jabatan: r.jabatan,
+      status: r.status,
+      waktuInput: r.waktuInput ? r.waktuInput.toISOString() : null,
+      fotoUrl: r.fotoUrl,
+      keterangan: r.keterangan,
+    })),
+  };
+}
+
+export async function executeCleanupKehadiranKosong() {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  const teamId = session.user.teamId;
+  const emptyWhere = buildEmptyKehadiranWhere(teamId);
+
+  const affectedAgendasGroup = await prisma.kehadiranPeserta.groupBy({
+    by: ["agendaId"],
+    where: emptyWhere,
+  });
+
+  const agendaIds = affectedAgendasGroup.map((g) => g.agendaId);
+  if (agendaIds.length === 0) {
+    return { deletedRows: 0, updatedAgendas: 0 };
+  }
+
+  let totalDeleted = 0;
+  let totalUpdatedAgendas = 0;
+  const CHUNK_SIZE = 20;
+
+  for (let i = 0; i < agendaIds.length; i += CHUNK_SIZE) {
+    const chunkIds = agendaIds.slice(i, i + CHUNK_SIZE);
+
+    await prisma.$transaction(async (tx) => {
+      // 1. Amankan daftar pegawaiId terundang ke kolom ringan invitedPegawaiIds[] sebelum hapus baris kosong
+      const agendasInChunk = await tx.agendaAbsensi.findMany({
+        where: { id: { in: chunkIds }, teamId },
+        select: {
+          id: true,
+          invitedPegawaiIds: true,
+          peserta: { select: { pegawaiId: true } },
+          templates: { select: { pegawaiId: true } },
+        },
+      });
+
+      for (const ag of agendasInChunk) {
+        const mergedIds = new Set<string>(ag.invitedPegawaiIds || []);
+        for (const p of ag.peserta) {
+          if (p.pegawaiId) mergedIds.add(p.pegawaiId);
+        }
+        for (const t of ag.templates) {
+          if (t.pegawaiId) mergedIds.add(t.pegawaiId);
+        }
+
+        const nextInvitedIds = Array.from(mergedIds);
+        if (nextInvitedIds.length > (ag.invitedPegawaiIds?.length || 0)) {
+          await tx.agendaAbsensi.update({
+            where: { id: ag.id },
+            data: { invitedPegawaiIds: nextInvitedIds },
+          });
+          totalUpdatedAgendas += 1;
+        }
+      }
+
+      // 2. Hapus hanya baris KehadiranPeserta yang benar-benar kosong
+      const delRes = await tx.kehadiranPeserta.deleteMany({
+        where: {
+          ...emptyWhere,
+          agendaId: { in: chunkIds },
+        },
+      });
+      totalDeleted += delRes.count;
+    });
+  }
+
+  revalidatePath("/dashboard/presensi");
+  revalidatePath("/dashboard/presensi/rekap");
+
+  return {
+    deletedRows: totalDeleted,
+    updatedAgendas: totalUpdatedAgendas,
+  };
 }
 
 

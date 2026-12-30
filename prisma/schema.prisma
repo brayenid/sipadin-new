@@ -465,6 +465,9 @@ model AgendaAbsensi {
   deskripsi       String?              @db.Text
   targetPeserta   String?              @default("Eselon II.b dan III.a")
   targetKategori  String?              @default("ESELON_2_3") // "ESELON_2", "ESELON_3", "SEMUA_OPD", "KECAMATAN", "CUSTOM"
+  modeUndangan    String               @default("RULE") // "RULE" (default: lazy/dinamis) | "CUSTOM" (undangan eksplisit)
+  targetFilter    Json?                // Kriteria filter pegawai untuk mode RULE, cth: { wajibAbsenOpd: true, eselon: [...] }
+  invitedPegawaiIds String[]           @default([]) // Snapshot ringan ID pegawai terundang (0 baris konjungsi)
   
   // Pengaturan Waktu & Status Pengisian Mandiri
   isPublicActive  Boolean              @default(true)

@@ -32,7 +32,9 @@ import {
   Download,
   ChevronRight,
   Copy,
+  Database,
 } from "lucide-react";
+import ModalCleanupPresensi from "./ModalCleanupPresensi";
 import {
   PageHeader,
   SummaryGrid,
@@ -116,6 +118,7 @@ export default function AgendaList({
   const router = useRouter();
   const [data, setData] = useState<AgendaItem[]>(initialData);
   const [search, setSearch] = useState("");
+  const [cleanupModalOpen, setCleanupModalOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; nama: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -339,6 +342,11 @@ export default function AgendaList({
                       window.location.href = "/api/presensi/export-json";
                     }
                   },
+                },
+                {
+                  label: "Bersihkan Baris Kosong",
+                  icon: <Database />,
+                  onClick: () => setCleanupModalOpen(true),
                 },
               ]}
             />
@@ -792,6 +800,11 @@ export default function AgendaList({
         cancelText="Batal"
         isLoading={isDeleting}
         onConfirm={handleConfirmDelete}
+      />
+
+      <ModalCleanupPresensi
+        isOpen={cleanupModalOpen}
+        onClose={() => setCleanupModalOpen(false)}
       />
 
       {/* Mobile Bottom Fixed Action Bar */}
