@@ -18,6 +18,7 @@ import {
   Trash2,
   RefreshCw,
   Wallet,
+  Sparkles,
 } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ const navMain = [
 ];
 
 const navTambahan = [
+  { href: "/dashboard/recap", label: "SIPADIN Recap", icon: Sparkles },
   { href: "/dashboard/agenda", label: "Agenda Tim", icon: CalendarDays },
   { href: "/dashboard/presensi", label: "Presensi Digital", icon: ClipboardCheck },
   { href: "/dashboard/naskah-dinas", label: "Naskah Dinas", icon: PenBox },
