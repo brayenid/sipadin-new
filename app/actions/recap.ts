@@ -13,7 +13,7 @@ const SPJ_TYPE_LABELS: Record<SpjType, string> = {
 
 export async function getSipadinYearlyRecap(params?: {
   tahun?: number;
-  scope?: string; // "GLOBAL" atau teamId (khusus SUPER_ADMIN)
+  scope?: string; // "GLOBAL" atau userId (khusus SUPER_ADMIN)
 }) {
   const session = await auth();
   if (!session) throw new Error("Unauthorized");
@@ -21,13 +21,13 @@ export async function getSipadinYearlyRecap(params?: {
   const isSuperAdmin = session.user.role === UserRole.SUPER_ADMIN;
   const requestedScope = params?.scope?.trim();
 
-  // Super Admin boleh memilih GLOBAL atau teamId tertentu; Tim biasa selalu ke teamId sendiri
+  // Super Admin boleh memilih GLOBAL atau userId tertentu; Akun biasa selalu ke akun sendiri
   const effectiveScope = isSuperAdmin
     ? requestedScope || "GLOBAL"
-    : session.user.teamId;
+    : session.user.id;
 
   const isGlobal = isSuperAdmin && effectiveScope === "GLOBAL";
-  const teamFilter = isGlobal ? {} : { teamId: effectiveScope };
+  const accountFilter = isGlobal ? {} : { createdById: effectiveScope };
 
   const currentYear = new Date().getFullYear();
   const targetYear =
@@ -38,20 +38,20 @@ export async function getSipadinYearlyRecap(params?: {
   const startOfYear = new Date(Date.UTC(targetYear, 0, 1, 0, 0, 0));
   const endOfYear = new Date(Date.UTC(targetYear + 1, 0, 1, 0, 0, 0));
 
-  const [teams, spjs, agendas, totalNaskahDinas, availableSpjYears, availableAgendaYears] =
+  const [accounts, spjs, agendas, totalNaskahDinas, availableSpjYears, availableAgendaYears] =
     await Promise.all([
       isSuperAdmin
-        ? prisma.team.findMany({
-            select: { id: true, name: true },
+        ? prisma.user.findMany({
+            select: { id: true, name: true, username: true },
             orderBy: { name: "asc" },
           })
-        : prisma.team.findMany({
-            where: { id: session.user.teamId },
-            select: { id: true, name: true },
+        : prisma.user.findMany({
+            where: { id: session.user.id },
+            select: { id: true, name: true, username: true },
           }),
       prisma.spj.findMany({
         where: {
-          ...teamFilter,
+          ...accountFilter,
           isDeleted: false,
           tanggalSpj: {
             gte: startOfYear,
@@ -74,7 +74,7 @@ export async function getSipadinYearlyRecap(params?: {
       }),
       prisma.agendaAbsensi.findMany({
         where: {
-          ...teamFilter,
+          ...accountFilter,
           isDeleted: false,
           status: { not: StatusAgendaAbsensi.DIBATALKAN },
           tanggal: {
@@ -97,7 +97,7 @@ export async function getSipadinYearlyRecap(params?: {
       }),
       prisma.naskahDinas.count({
         where: {
-          ...teamFilter,
+          ...accountFilter,
           isDeleted: false,
           tanggal: {
             gte: startOfYear,
@@ -106,20 +106,21 @@ export async function getSipadinYearlyRecap(params?: {
         },
       }),
       prisma.spj.findMany({
-        where: { ...teamFilter, isDeleted: false },
+        where: { ...accountFilter, isDeleted: false },
         select: { tanggalSpj: true },
         distinct: ["tanggalSpj"],
       }),
       prisma.agendaAbsensi.findMany({
-        where: { ...teamFilter, isDeleted: false },
+        where: { ...accountFilter, isDeleted: false },
         select: { tanggal: true },
         distinct: ["tanggal"],
       }),
     ]);
 
+  const activeAccount = accounts.find((u) => u.id === effectiveScope);
   const activeTeamName = isGlobal
-    ? "Global (Seluruh Tim)"
-    : teams.find((t) => t.id === effectiveScope)?.name || "Tim Kerja";
+    ? "Global (Seluruh Akun)"
+    : activeAccount?.name || session.user.name || "Akun";
 
   // Daftar tahun yang tersedia
   const yearSet = new Set<number>([currentYear, targetYear]);
@@ -206,7 +207,7 @@ export async function getSipadinYearlyRecap(params?: {
     availableYears,
     isSuperAdmin,
     selectedScope: effectiveScope,
-    teams,
+    teams: accounts.map((u) => ({ id: u.id, name: u.name })),
     teamName: activeTeamName,
     spj: {
       total: totalSpj,
@@ -240,7 +241,7 @@ export type SipadinRecapData = Awaited<ReturnType<typeof getSipadinYearlyRecap>>
 
 export async function getPublicSipadinYearlyRecap(params: {
   tahun: number;
-  scope: string; // "global" atau teamId
+  scope: string; // "global" atau userId
 }) {
   const currentYear = new Date().getFullYear();
   const targetYear =
@@ -249,25 +250,25 @@ export async function getPublicSipadinYearlyRecap(params: {
       : currentYear;
 
   const isGlobal = !params.scope || params.scope.toLowerCase() === "global";
-  const teamFilter = isGlobal ? {} : { teamId: params.scope };
+  const accountFilter = isGlobal ? {} : { createdById: params.scope };
 
   const startOfYear = new Date(Date.UTC(targetYear, 0, 1, 0, 0, 0));
   const endOfYear = new Date(Date.UTC(targetYear + 1, 0, 1, 0, 0, 0));
 
-  let teamName = "Global (Seluruh Tim)";
+  let teamName = "Global (Seluruh Akun)";
   if (!isGlobal) {
-    const team = await prisma.team.findUnique({
+    const user = await prisma.user.findUnique({
       where: { id: params.scope },
       select: { name: true },
     });
-    if (!team) return null;
-    teamName = team.name;
+    if (!user) return null;
+    teamName = user.name;
   }
 
   const [spjs, agendas, totalNaskahDinas] = await Promise.all([
     prisma.spj.findMany({
       where: {
-        ...teamFilter,
+        ...accountFilter,
         isDeleted: false,
         tanggalSpj: { gte: startOfYear, lt: endOfYear },
       },
@@ -283,7 +284,7 @@ export async function getPublicSipadinYearlyRecap(params: {
     }),
     prisma.agendaAbsensi.findMany({
       where: {
-        ...teamFilter,
+        ...accountFilter,
         isDeleted: false,
         status: { not: StatusAgendaAbsensi.DIBATALKAN },
         tanggal: { gte: startOfYear, lt: endOfYear },
@@ -302,7 +303,7 @@ export async function getPublicSipadinYearlyRecap(params: {
     }),
     prisma.naskahDinas.count({
       where: {
-        ...teamFilter,
+        ...accountFilter,
         isDeleted: false,
         tanggal: { gte: startOfYear, lt: endOfYear },
       },

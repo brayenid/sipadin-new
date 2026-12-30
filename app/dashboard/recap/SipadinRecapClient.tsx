@@ -417,7 +417,7 @@ export default function SipadinRecapClient({
                 </div>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="GLOBAL">Global (Seluruh Tim)</SelectItem>
+                <SelectItem value="GLOBAL">Global (Seluruh Akun)</SelectItem>
                 {data.teams.map((t) => (
                   <SelectItem key={t.id} value={t.id}>
                     {t.name}
