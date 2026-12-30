@@ -615,22 +615,13 @@ export default function AgendaList({
 
                         <TableCell className="text-center text-xs">
                           <div className="font-bold text-foreground tabular-nums">
-                            {item.stats.persentase}%
-                          </div>
-                          <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
-                            <span className="text-emerald-600 font-semibold">
-                              {item.stats.hadir}
-                            </span>
+                            <span className="text-emerald-600">{item.stats.hadir}</span>
                             {item.stats.mewakili > 0 && (
                               <span className="text-amber-600"> +{item.stats.mewakili}</span>
                             )}
-                            <span> / {item.stats.total}</span>
                           </div>
-                          <div className="w-full bg-muted rounded-full h-1.5 mt-1 overflow-hidden">
-                            <div
-                              className="bg-primary h-1.5 rounded-full"
-                              style={{ width: `${Math.min(100, item.stats.persentase)}%` }}
-                            />
+                          <div className="text-[10px] text-muted-foreground mt-0.5 tabular-nums">
+                            Hadir
                           </div>
                         </TableCell>
 
@@ -720,7 +711,10 @@ export default function AgendaList({
                         {item.namaKegiatan}
                       </p>
                       <div className="flex items-center gap-2 text-[11px] text-muted-foreground tabular-nums">
-                        <span>Kehadiran: <strong className="text-foreground">{item.stats.persentase}%</strong> ({item.stats.hadir}/{item.stats.total})</span>
+                        <span>
+                          Hadir: <strong className="text-foreground">{item.stats.hadir}</strong>
+                          {item.stats.mewakili > 0 && ` (+${item.stats.mewakili} mewakili)`}
+                        </span>
                       </div>
                     </Link>
 
