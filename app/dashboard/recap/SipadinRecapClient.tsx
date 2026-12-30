@@ -26,6 +26,7 @@ import {
   Users,
   CheckCircle2,
   AlertCircle,
+  Link2,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -48,7 +49,13 @@ function formatRupiah(nominal: number) {
 const SLIDE_DURATION_MS = 7000;
 const TOTAL_SLIDES = 7;
 
-export default function SipadinRecapClient({ data }: { data: SipadinRecapData }) {
+export default function SipadinRecapClient({
+  data,
+  isPublic = false,
+}: {
+  data: SipadinRecapData;
+  isPublic?: boolean;
+}) {
   const router = useRouter();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -94,6 +101,19 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
   const handleScopeChange = (val: string | null) => {
     if (!val) return;
     navigateWithParams(data.tahun, val);
+  };
+
+  const handleCopyPublicLink = async () => {
+    if (typeof window === "undefined") return;
+    const scopeSlug =
+      data.selectedScope === "GLOBAL" ? "global" : encodeURIComponent(data.selectedScope);
+    const url = `${window.location.origin}/p/recap/${data.tahun}/${scopeSlug}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("Link publik SIPADIN Recap disalin!");
+    } catch {
+      toast.error("Gagal menyalin link publik");
+    }
   };
 
   const handleCopySummary = async () => {
@@ -368,9 +388,14 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
       : "Perlu Perhatian";
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center p-3 sm:p-6 bg-slate-50/60">
+    <div
+      className={`${
+        isPublic ? "min-h-[100dvh] p-2.5 sm:p-6" : "min-h-[calc(100vh-4rem)] p-2.5 sm:p-6"
+      } flex flex-col items-center justify-center bg-slate-50/70`}
+    >
       {/* Top Controls Bar */}
-      <div className="w-full max-w-2xl flex flex-nowrap items-center justify-between gap-2 mb-3.5">
+      {!isPublic && (
+      <div className="w-full max-w-2xl flex flex-nowrap items-center justify-between gap-2 mb-3">
         <Link href="/dashboard" className="shrink-0">
           <Button variant="ghost" size="sm" className="gap-1.5 text-xs font-normal text-slate-600 px-2 sm:px-3">
             <ArrowLeft className="w-3.5 h-3.5" />
@@ -378,10 +403,10 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
           </Button>
         </Link>
 
-        <div className="flex flex-nowrap items-center gap-2 min-w-0">
+        <div className="flex flex-nowrap items-center gap-1.5 sm:gap-2 min-w-0">
           {data.isSuperAdmin && (
             <Select value={data.selectedScope} onValueChange={handleScopeChange}>
-              <SelectTrigger className="h-8 w-[160px] sm:w-[210px] text-xs font-medium bg-white border-slate-200 min-w-0">
+              <SelectTrigger className="h-8 w-[145px] sm:w-[210px] text-xs font-medium bg-white border-slate-200 min-w-0">
                 <div className="flex items-center gap-1.5 truncate">
                   {data.selectedScope === "GLOBAL" ? (
                     <Globe2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
@@ -403,7 +428,7 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
           )}
 
           <Select value={String(data.tahun)} onValueChange={handleYearChange}>
-            <SelectTrigger className="h-8 w-20 sm:w-24 shrink-0 text-xs font-medium bg-white border-slate-200">
+            <SelectTrigger className="h-8 w-[74px] sm:w-24 shrink-0 text-xs font-medium bg-white border-slate-200">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -414,11 +439,28 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopyPublicLink}
+            className="h-8 px-2.5 text-xs font-medium bg-white border-slate-200 text-slate-700 shrink-0 gap-1"
+            title="Salin Link Publik"
+          >
+            <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+            <span className="hidden sm:inline">Share Link</span>
+          </Button>
         </div>
       </div>
+      )}
 
       {/* Main White-Dominant Story Card */}
-      <div className="relative w-full max-w-2xl min-h-[540px] sm:min-h-[580px] rounded-3xl overflow-hidden shadow-lg shadow-slate-200/70 border border-slate-200/90 bg-white text-slate-900 flex flex-col justify-between p-5 sm:p-8 transition-all duration-300">
+      <div
+        className={`relative w-full max-w-2xl ${
+          isPublic ? "min-h-[calc(100dvh-1.25rem)] sm:min-h-[580px]" : "min-h-[520px] sm:min-h-[580px]"
+        } rounded-2xl sm:rounded-3xl overflow-hidden shadow-lg shadow-slate-200/70 border border-slate-200/90 bg-white text-slate-900 flex flex-col justify-between p-4 sm:p-8 transition-all duration-300`}
+      >
         {/* Subtle top-right pastel wash */}
         <div className="pointer-events-none absolute -top-24 -right-24 w-64 h-64 rounded-full bg-indigo-50 blur-3xl opacity-80" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 w-64 h-64 rounded-full bg-sky-50 blur-3xl opacity-80" />
@@ -824,6 +866,15 @@ export default function SipadinRecapClient({ data }: { data: SipadinRecapData })
                 >
                   <Download className="w-3.5 h-3.5" />
                   {downloading ? "Menyiapkan Kartu..." : "Unduh 1 Card (PNG)"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleCopyPublicLink}
+                  className="border-slate-200 text-slate-700 hover:bg-slate-50 font-medium text-xs gap-1.5 rounded-full px-4"
+                >
+                  <Link2 className="w-3.5 h-3.5 text-indigo-600" />
+                  Salin Link
                 </Button>
                 <Button
                   type="button"
