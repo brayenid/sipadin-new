@@ -2,7 +2,7 @@
 
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { SpjType, StatusAgendaAbsensi, StatusKehadiran } from "@prisma/client";
+import { SpjType, StatusAgendaAbsensi, StatusKehadiran, UserRole } from "@prisma/client";
 
 const SPJ_TYPE_LABELS: Record<SpjType, string> = {
   PERJADIN: "Perjalanan Dinas",
@@ -11,26 +11,47 @@ const SPJ_TYPE_LABELS: Record<SpjType, string> = {
   OPERASIONAL: "Operasional",
 };
 
-export async function getSipadinYearlyRecap(tahun?: number) {
+export async function getSipadinYearlyRecap(params?: {
+  tahun?: number;
+  scope?: string; // "GLOBAL" atau teamId (khusus SUPER_ADMIN)
+}) {
   const session = await auth();
   if (!session) throw new Error("Unauthorized");
 
-  const teamId = session.user.teamId;
+  const isSuperAdmin = session.user.role === UserRole.SUPER_ADMIN;
+  const requestedScope = params?.scope?.trim();
+
+  // Super Admin boleh memilih GLOBAL atau teamId tertentu; Tim biasa selalu ke teamId sendiri
+  const effectiveScope = isSuperAdmin
+    ? requestedScope || "GLOBAL"
+    : session.user.teamId;
+
+  const isGlobal = isSuperAdmin && effectiveScope === "GLOBAL";
+  const teamFilter = isGlobal ? {} : { teamId: effectiveScope };
+
   const currentYear = new Date().getFullYear();
-  const targetYear = tahun && tahun >= 2020 && tahun <= 2100 ? tahun : currentYear;
+  const targetYear =
+    params?.tahun && params.tahun >= 2020 && params.tahun <= 2100
+      ? params.tahun
+      : currentYear;
 
   const startOfYear = new Date(Date.UTC(targetYear, 0, 1, 0, 0, 0));
   const endOfYear = new Date(Date.UTC(targetYear + 1, 0, 1, 0, 0, 0));
 
-  const [team, spjs, agendas, totalNaskahDinas, availableSpjYears, availableAgendaYears] =
+  const [teams, spjs, agendas, totalNaskahDinas, availableSpjYears, availableAgendaYears] =
     await Promise.all([
-      prisma.team.findUnique({
-        where: { id: teamId },
-        select: { name: true },
-      }),
+      isSuperAdmin
+        ? prisma.team.findMany({
+            select: { id: true, name: true },
+            orderBy: { name: "asc" },
+          })
+        : prisma.team.findMany({
+            where: { id: session.user.teamId },
+            select: { id: true, name: true },
+          }),
       prisma.spj.findMany({
         where: {
-          teamId,
+          ...teamFilter,
           isDeleted: false,
           tanggalSpj: {
             gte: startOfYear,
@@ -53,7 +74,7 @@ export async function getSipadinYearlyRecap(tahun?: number) {
       }),
       prisma.agendaAbsensi.findMany({
         where: {
-          teamId,
+          ...teamFilter,
           isDeleted: false,
           status: { not: StatusAgendaAbsensi.DIBATALKAN },
           tanggal: {
@@ -76,7 +97,7 @@ export async function getSipadinYearlyRecap(tahun?: number) {
       }),
       prisma.naskahDinas.count({
         where: {
-          teamId,
+          ...teamFilter,
           isDeleted: false,
           tanggal: {
             gte: startOfYear,
@@ -85,16 +106,20 @@ export async function getSipadinYearlyRecap(tahun?: number) {
         },
       }),
       prisma.spj.findMany({
-        where: { teamId, isDeleted: false },
+        where: { ...teamFilter, isDeleted: false },
         select: { tanggalSpj: true },
         distinct: ["tanggalSpj"],
       }),
       prisma.agendaAbsensi.findMany({
-        where: { teamId, isDeleted: false },
+        where: { ...teamFilter, isDeleted: false },
         select: { tanggal: true },
         distinct: ["tanggal"],
       }),
     ]);
+
+  const activeTeamName = isGlobal
+    ? "Global (Seluruh Tim)"
+    : teams.find((t) => t.id === effectiveScope)?.name || "Tim Kerja";
 
   // Daftar tahun yang tersedia
   const yearSet = new Set<number>([currentYear, targetYear]);
@@ -179,7 +204,10 @@ export async function getSipadinYearlyRecap(tahun?: number) {
   return {
     tahun: targetYear,
     availableYears,
-    teamName: team?.name || "Tim Kerja",
+    isSuperAdmin,
+    selectedScope: effectiveScope,
+    teams,
+    teamName: activeTeamName,
     spj: {
       total: totalSpj,
       totalNominal: Number(totalNominalSpj),
