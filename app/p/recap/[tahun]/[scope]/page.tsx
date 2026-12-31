@@ -1,13 +1,6 @@
-import { Outfit } from "next/font/google";
 import { notFound } from "next/navigation";
 import { getPublicSipadinYearlyRecap } from "@/app/actions/recap";
 import SipadinRecapClient from "@/app/dashboard/recap/SipadinRecapClient";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
 
 export async function generateMetadata({
   params,
@@ -50,7 +43,11 @@ export default async function PublicSipadinRecapPage({
   }
 
   return (
-    <div className={outfit.className}>
+    <div style={{ fontFamily: "'Outfit', system-ui, sans-serif" }}>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
+      />
       <SipadinRecapClient data={data} isPublic />
     </div>
   );

@@ -1,12 +1,5 @@
-import { Outfit } from "next/font/google";
 import { getSipadinYearlyRecap } from "@/app/actions/recap";
 import SipadinRecapClient from "./SipadinRecapClient";
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  display: "swap",
-});
 
 export const metadata = {
   title: "SIPADIN Recap - Kilas Balik Tahunan",
@@ -25,7 +18,11 @@ export default async function SipadinRecapPage({
   });
 
   return (
-    <div className={outfit.className}>
+    <div style={{ fontFamily: "'Outfit', system-ui, sans-serif" }}>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap"
+      />
       <SipadinRecapClient data={data} />
     </div>
   );
