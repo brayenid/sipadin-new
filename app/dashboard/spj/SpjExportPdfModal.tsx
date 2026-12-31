@@ -26,7 +26,7 @@ type PerjadinRow = {
   tglKembali: string | null;
 };
 
-type PdfPreset = "PER_KEGIATAN" | "PER_PERSONEL" | "MATRIKS_KALENDER";
+type PdfPreset = "MATRIKS_KALENDER" | "PER_KEGIATAN";
 
 const pdfStyles = StyleSheet.create({
   page: {
@@ -157,54 +157,6 @@ function PerjadinPdfDocument({
 }) {
   const periodeLabel = `${formatWita(startDate, "dd MMMM yyyy")} s.d. ${formatWita(endDate, "dd MMMM yyyy")}`;
 
-  if (preset === "PER_PERSONEL") {
-    const summary = buildPersonelSummary(rows, startDate, endDate);
-    return (
-      <Document>
-        <Page size="A4" style={pdfStyles.page}>
-          <Text style={pdfStyles.title}>Rekap Perjadin Per Personel (Operator Presensi)</Text>
-          <Text style={pdfStyles.subtitle}>
-            Periode: {periodeLabel} ({summary.length} personel)
-          </Text>
-
-          <View style={pdfStyles.table}>
-            <View style={pdfStyles.headerRow} fixed>
-              <View style={[pdfStyles.cell, { width: "8%", textAlign: "center" }]}>
-                <Text style={pdfStyles.headerText}>No</Text>
-              </View>
-              <View style={[pdfStyles.cell, { width: "26%" }]}>
-                <Text style={pdfStyles.headerText}>Nama Personel</Text>
-              </View>
-              <View style={[pdfStyles.cell, { width: "52%" }]}>
-                <Text style={pdfStyles.headerText}>Tanggal Dinas Luar (DL)</Text>
-              </View>
-              <View style={[pdfStyles.cell, { width: "14%", textAlign: "center" }]}>
-                <Text style={pdfStyles.headerText}>Total Hari</Text>
-              </View>
-            </View>
-
-            {summary.map((item, idx) => (
-              <View key={item.nama + idx} style={pdfStyles.row} wrap={false}>
-                <View style={[pdfStyles.cell, { width: "8%", textAlign: "center" }]}>
-                  <Text style={pdfStyles.bodyText}>{idx + 1}</Text>
-                </View>
-                <View style={[pdfStyles.cell, { width: "26%" }]}>
-                  <Text style={pdfStyles.bodyText}>{item.nama}</Text>
-                </View>
-                <View style={[pdfStyles.cell, { width: "52%" }]}>
-                  <Text style={pdfStyles.bodyText}>{item.ranges.join(", ")}</Text>
-                </View>
-                <View style={[pdfStyles.cell, { width: "14%", textAlign: "center" }]}>
-                  <Text style={pdfStyles.bodyText}>{item.dlDates.size} hari</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </Page>
-      </Document>
-    );
-  }
-
   if (preset === "MATRIKS_KALENDER") {
     const summary = buildPersonelSummary(rows, startDate, endDate);
     const days = getDateDaysBetween(startDate, endDate);
@@ -238,7 +190,14 @@ function PerjadinPdfDocument({
             </View>
 
             {summary.map((item, idx) => (
-              <View key={item.nama + idx} style={pdfStyles.row} wrap={false}>
+              <View
+                key={item.nama + idx}
+                style={[
+                  pdfStyles.row,
+                  idx % 2 === 1 ? { backgroundColor: "#F6F6F6" } : {},
+                ]}
+                wrap={false}
+              >
                 <View style={[pdfStyles.matrixCell, { width: "4%" }]}>
                   <Text style={pdfStyles.matrixText}>{idx + 1}</Text>
                 </View>
@@ -326,19 +285,14 @@ function getDefaultMonthRange() {
 
 const PRESET_OPTIONS: { value: PdfPreset; title: string; desc: string }[] = [
   {
-    value: "PER_KEGIATAN",
-    title: "Per Kegiatan (Default)",
-    desc: "Tabel kronologis: Nama Personel, Tanggal Berangkat, Tanggal Kembali.",
-  },
-  {
-    value: "PER_PERSONEL",
-    title: "Rekap Per Personel (Operator Presensi)",
-    desc: "1 baris per personel (A–Z) berisi semua tanggal DL & total hari.",
-  },
-  {
     value: "MATRIKS_KALENDER",
-    title: "Matriks Kalender 1–31 (Landscape)",
+    title: "Matriks Kalender 1–31 (Default, Landscape)",
     desc: "Format lembar absen bulanan (kolom tanggal 01–31 dengan tanda DL).",
+  },
+  {
+    value: "PER_KEGIATAN",
+    title: "Per Kegiatan (Portrait)",
+    desc: "Tabel kronologis: Nama Personel, Tanggal Berangkat, Tanggal Kembali.",
   },
 ];
 
@@ -351,7 +305,7 @@ export default function SpjExportPdfModal({
 }) {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [preset, setPreset] = useState<PdfPreset>("PER_KEGIATAN");
+  const [preset, setPreset] = useState<PdfPreset>("MATRIKS_KALENDER");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -359,7 +313,7 @@ export default function SpjExportPdfModal({
       const def = getDefaultMonthRange();
       setStartDate(def.start);
       setEndDate(def.end);
-      setPreset("PER_KEGIATAN");
+      setPreset("MATRIKS_KALENDER");
     }
   }, [open]);
 
@@ -390,12 +344,7 @@ export default function SpjExportPdfModal({
         />
       ).toBlob();
 
-      const suffix =
-        preset === "PER_PERSONEL"
-          ? "PerPersonel"
-          : preset === "MATRIKS_KALENDER"
-          ? "MatriksDL"
-          : "PerKegiatan";
+      const suffix = preset === "MATRIKS_KALENDER" ? "MatriksDL" : "PerKegiatan";
 
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
