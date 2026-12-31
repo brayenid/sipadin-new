@@ -912,17 +912,18 @@ export async function getPerjadinForPdfExport(startDateStr: string, endDateStr: 
       return dateA - dateB;
     })
     .map((spj) => {
-      const namaPersonel =
+      const rosterNames =
         spj.roster && spj.roster.length > 0
           ? spj.roster
               .map((r) => r.nama.split(",")[0].trim().split(/\s+/)[0])
               .filter(Boolean)
-              .join(", ")
-          : "-";
+          : [];
+      const namaPersonel = rosterNames.length > 0 ? rosterNames.join(", ") : "-";
 
       return {
         id: spj.id,
         namaPersonel,
+        rosterNames,
         tglBerangkat: spj.perjadinDetail?.tglBerangkat
           ? spj.perjadinDetail.tglBerangkat.toISOString()
           : null,
