@@ -3,11 +3,12 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, FileText, BarChart2, Download } from "lucide-react";
+import { Plus, FileText, BarChart2, Download, FileDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownButton } from "@/components/shared";
 import VisumCepatModal from "./VisumCepatModal";
 import SpjExportModal from "./SpjExportModal";
+import SpjExportPdfModal from "./SpjExportPdfModal";
 
 interface SpjHeaderActionsProps {
   pegawaiList: Array<{
@@ -25,6 +26,7 @@ export default function SpjHeaderActions({ pegawaiList }: SpjHeaderActionsProps)
   const router = useRouter();
   const [visumOpen, setVisumOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportPdfOpen, setExportPdfOpen] = useState(false);
 
   return (
     <>
@@ -50,6 +52,11 @@ export default function SpjHeaderActions({ pegawaiList }: SpjHeaderActionsProps)
               onClick: () => setExportOpen(true),
               separatorBefore: true,
             },
+            {
+              label: "Export PDF Perjadin",
+              icon: <FileDown />,
+              onClick: () => setExportPdfOpen(true),
+            },
           ]}
         />
 
@@ -72,6 +79,10 @@ export default function SpjHeaderActions({ pegawaiList }: SpjHeaderActionsProps)
         open={exportOpen}
         onOpenChange={setExportOpen}
         customTrigger={<button type="button" className="hidden" aria-hidden="true" tabIndex={-1} />}
+      />
+      <SpjExportPdfModal
+        open={exportPdfOpen}
+        onOpenChange={setExportPdfOpen}
       />
     </>
   );

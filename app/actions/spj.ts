@@ -858,3 +858,77 @@ export async function getSpjForExport(startDateStr: string | null, endDateStr: s
     return new Date(dateA).getTime() - new Date(dateB).getTime();
   });
 }
+
+export async function getPerjadinForPdfExport(startDateStr: string, endDateStr: string) {
+  const session = await auth();
+  if (!session) throw new Error("Unauthorized");
+
+  if (!startDateStr || !endDateStr) {
+    throw new Error("Rentang tanggal wajib diisi.");
+  }
+
+  const start = new Date(`${startDateStr}T00:00:00.000Z`);
+  const end = new Date(`${endDateStr}T23:59:59.999Z`);
+
+  const results = await prisma.spj.findMany({
+    where: {
+      ...(await spjVisibilityFilter(session.user.role)),
+      ...(session.user.role === "SUPER_ADMIN"
+        ? { teamId: session.user.teamId }
+        : { createdById: session.user.id }),
+      jenisSpj: "PERJADIN",
+      perjadinDetail: {
+        is: {
+          tglBerangkat: { lte: end },
+          tglKembali: { gte: start },
+        },
+      },
+    },
+    select: {
+      id: true,
+      perjadinDetail: {
+        select: {
+          tglBerangkat: true,
+          tglKembali: true,
+        },
+      },
+      roster: {
+        orderBy: { order: "asc" },
+        select: {
+          nama: true,
+        },
+      },
+    },
+  });
+
+  return results
+    .sort((a, b) => {
+      const dateA = a.perjadinDetail?.tglBerangkat
+        ? new Date(a.perjadinDetail.tglBerangkat).getTime()
+        : 0;
+      const dateB = b.perjadinDetail?.tglBerangkat
+        ? new Date(b.perjadinDetail.tglBerangkat).getTime()
+        : 0;
+      return dateA - dateB;
+    })
+    .map((spj) => {
+      const namaPersonel =
+        spj.roster && spj.roster.length > 0
+          ? spj.roster
+              .map((r) => r.nama.split(",")[0].trim().split(/\s+/)[0])
+              .filter(Boolean)
+              .join(", ")
+          : "-";
+
+      return {
+        id: spj.id,
+        namaPersonel,
+        tglBerangkat: spj.perjadinDetail?.tglBerangkat
+          ? spj.perjadinDetail.tglBerangkat.toISOString()
+          : null,
+        tglKembali: spj.perjadinDetail?.tglKembali
+          ? spj.perjadinDetail.tglKembali.toISOString()
+          : null,
+      };
+    });
+}
